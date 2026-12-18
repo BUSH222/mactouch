@@ -47,3 +47,8 @@ windows/driver/*.cat
 windows/driver/*.log
 windows/driver/*.cer
 windows/driver/*.pdb
+
+# windows engine test logs
+windows/live*.log
+windows/live*.out
+windows/capture*.log

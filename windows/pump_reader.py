@@ -1,4 +1,4 @@
-"""pump_reader.py - read raw 0x31 touch frames from the mactouchpump filter's control device.
+"""pump_reader.py - read raw 0x31 touch frames from the mactouchpump2 filter's control device.
 
 Usage:  python pump_reader.py [--seconds N] [--out file.jsonl] [--diag] [--device PATH]
 
@@ -6,6 +6,12 @@ Opens \\??\\mactouchpump (NT path; the Win32 \\\\.\\ form is also tried first) a
 ReadFile()s frames. Each frame is the raw Bluetooth report as delivered by the pad:
 0x31, b1 (clicks + timestamp bits), b2, b3, then N x 9-byte touch records (MAPPING.md §1).
 --diag sends IOCTL_MACTOUCH_GET_STATE (0x222000) and prints the driver's counters instead.
+
+Each line written to --out is one frame:
+  {"t": s since start, "t_ns": monotonic ns since start, "wall_ns": Unix epoch ns at receipt,
+   "raw": "<hex of the report>", "ok": bool, "len": bytes, "clicks": b1&0x0F, "n": touches,
+   "touches": [{"id","st","x","y","major","minor","size","press","orient"}, ...]}
+Frames are fetched with a blocking IOCTL_MACTOUCH_READ_FRAME (0x222004).
 """
 import ctypes as C
 from ctypes import wintypes as W
@@ -88,6 +94,7 @@ def main():
     print('opened', args.device)
     frames = []; stop = threading.Event()
     out = open(args.out, 'w') if args.out else None
+    t0_ns = time.perf_counter_ns()
     t0 = time.perf_counter()
 
     def reader():
@@ -106,9 +113,14 @@ def main():
             if not ok:
                 print('READ_FRAME ioctl failed err', C.get_last_error()); break
             raw = buf.raw[:got.value]
-            t = time.perf_counter() - t0
+            now_mono = time.perf_counter_ns() - t0_ns
+            t = now_mono / 1e9
             frames.append(raw)
-            d = parse(raw); d['t'] = round(t, 4)
+            d = parse(raw)
+            d['t'] = round(t, 6)
+            d['t_ns'] = now_mono
+            d['wall_ns'] = time.time_ns()
+            d['raw'] = raw.hex()
             if out:
                 out.write(json.dumps(d) + '\n'); out.flush()
             if len(frames) <= 12 or len(frames) % 50 == 0:

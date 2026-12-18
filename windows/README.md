@@ -55,3 +55,49 @@ First runs on the Tiny10 machine (in this order — corresponds to RESEARCH.md �
 Also see `../RESEARCH.md` §5 for the remaining experiments (disable the mouse TLC via
 `DIF_PROPERTYCHANGE`/`DICS_DISABLE`, latency measurement with QPC timestamps, wheel smoothness
 survey, Secure Boot/test-signing state).
+
+## Status on the real machine (Tiny10, 2026-12-19)
+
+The starter kit above is historical. What exists and works now — see `findings.md` §7–§8 for
+details: the kernel filter in `driver/` (KMDF lower filter on the COL01 collection devnode,
+detour + F1 mode switch + own `IOCTL_HID_READ_REPORT` pump; control device
+`\Device\mactouchpump2`; test-signed, test-signing on), `pump_reader.py` (user-mode reader,
+blocking `IOCTL_MACTOUCH_READ_FRAME` 0x222004, `--diag` for the driver counters) and
+`capture_to_session.py`.
+
+Capture + convert loop (replaces the starter-kit experiments):
+
+```
+:: gestures capture, one JSON frame per line with raw hex and timestamps
+python windows\pump_reader.py --seconds 45 --out windows\captureN.jsonl
+:: to the macOS session jsonl shape (meta/hid/mt/ev/note records, analysis/tp2.py decode)
+python windows\capture_to_session.py windows\captureN.jsonl -o windows\sessionN.jsonl --id winA
+:: offline replay + reference recognizer on the real Windows capture
+python analysis\export_replay.py windows\sessionN.jsonl --out-dir windows\replay
+```
+
+Frame lines: `t` (s from start), `t_ns` (monotonic ns from start), `wall_ns` (Unix epoch ns
+at receipt), `raw` (hex), `ok`, `len`, `clicks` (b1 & 0x0F), `n`, `touches[]` (same fields as
+`analysis/tp2.py` `decode_touch`). In the session output `st` maps 0x80→3 (first frame)/4, 0xC0→5,
+0x40→2, 0x00→1; `z` = press/256, `size` = size/256, `maj`/`min` are raw bytes (not mm).
+
+## The recognizer port (C++17, TODO.md §4) — done, passing
+
+- `mactouch_config.h` — the fitted constants (`DEFAULTS` of `analysis/recognizer.py`).
+- `mactouch_recognizer.h` / `.cpp` — platform-free `Recognizer` (feed_frame / tick / ops /
+  run_frames), statement-for-statement port of the Python reference; `hypot` is CPython's
+  `math.hypot` algorithm so the doubles match.
+- `mactouch_recognizer_test.cpp` — `selftest <frames.tsv> <expected.csv>`: per scenario a
+  fresh recognizer, totals `dx,dy,nmove,npress,nvscroll,vsum,nhscroll,hsum`, exit 0 iff all
+  match. Build: `build_recognizer_test.bat` (cl /O2 /std:c++17).
+
+```
+mactouch_recognizer_test.exe selftest replay\synth-vectors.frames.tsv                     replay\synth-vectors.expected.csv
+mactouch_recognizer_test.exe selftest replay\guided-20261217-164451.frames.tsv           replay\guided-20261217-164451.expected.csv
+mactouch_recognizer_test.exe selftest replay\guided-ambiguous-20261218-150756.frames.tsv replay\guided-ambiguous-20261218-150756.expected.csv
+mactouch_recognizer_test.exe selftest replay\windows-20261219.frames.tsv                 replay\windows-20261219.expected.csv
+:: all four: mismatches: 0, missing: 0 -> OK
+```
+
+(Replay tsv precision was fixed on 2026-12-19: `export_replay.py` now writes t_ms at ns and
+coordinates at `%.17g`, so parsing a tsv reproduces expected.csv for every scenario.)

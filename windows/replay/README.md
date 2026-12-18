@@ -13,7 +13,12 @@ reference exactly — no device and no admin rights needed.
 
 - `scenario` — guide step id (session files) or vector name (`synth-vectors`); **a change of
   scenario starts a fresh recognizer** (and resets nothing else).
-- `t_ms` — frame timestamp in ms (dt is derived from it; `t_ns = t_ms * 1e6`).
+- `t_ms` — frame timestamp in ms (dt is derived from it; `t_ns = llround(t_ms * 1e6)`).
+  **Precision (2026-12-19):** `t_ms` is written with 6 decimals (ns) and the coordinates as
+  shortest round-trip doubles (`%.17g`) since the earlier `%.3f` / `%.4f` rounding made the
+  reference itself disagree with its own expected.csv on `drag2_right` (1-2 units).
+  With the lossless export, re-parsing a frames.tsv reproduces expected.csv exactly for
+  every scenario (Python AND C++). Regenerate with `analysis/export_replay.py <session> --out-dir windows/replay`.
 - `click` — physical button state in that frame (the recognizer takes the edges).
 - touch list — `pathIndex` (stable tracking id), x and y in mm on the pad (normalised × 160 × 114.9),
   `;`-separated; empty field = no fingers down.
@@ -37,6 +42,7 @@ Produced per scenario with `recognizer.run_frames(frames)` (momentum ticks inclu
 | `synth-vectors.frames.tsv` / `.expected.csv` | 2009 | 14 | `verify/selftest_frames.txt` (the 14 scripted vectors) |
 | `guided-20261217-164451.frames.tsv` / `.expected.csv` | 5886 | 14 | session 1 (`data/sessions/guided-20261217-164451.jsonl`) |
 | `guided-ambiguous-20261218-150756.frames.tsv` / `.expected.csv` | 7660 | 15 | session 2 (`data/sessions/guided-ambiguous-20261218-150756.jsonl`) |
+| `windows-20261219.frames.tsv` / `.expected.csv` | 665 | 1 | first real Windows capture (`windows/capture2.jsonl` -> `windows/windows-20261219.jsonl` via `windows/capture_to_session.py`; random one/two-finger moves + scroll + click, scenario `win-basic`) |
 
 Regenerate on the Mac: `python3 analysis/export_replay.py data/sessions/<capture>.jsonl`
 

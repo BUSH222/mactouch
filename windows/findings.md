@@ -219,3 +219,21 @@ toggles frame to frame even while the button is held (9 <-> 1) — meaning unkno
 device flag/timestamp bit); do not treat bits 1-3 as buttons yet. Raw timestamps (b1 bits
 6-7, b2, b3) are not in the capture jsonl — add raw hex to the reader output when they
 matter.
+
+## 9. The C++ recognizer port (windows/mactouch_recognizer.*) — passing
+
+`mactouch_config.h` (DEFAULTS of analysis/recognizer.py, all doubles), `mactouch_recognizer.h`
+/ `.cpp` (platform-free Recognizer: feed_frame / tick / ops / run_frames; CPython's
+`math.hypot` vector_norm ported for 2 args so the doubles match; std::set iteration = ascending
+ids like the Python small-int sets), `mactouch_recognizer_test.cpp`
+(`selftest <frames.tsv> <expected.csv>`), `build_recognizer_test.bat`.
+
+Result 2026-12-19 (MSVC 19.44, x64): all four pairs pass with 0 mismatches, 0 missing —
+synth-vectors (2009 frames, 14 scenarios), guided-20261217-164451 (5886, 14),
+guided-ambiguous-20261218-150756 (7660, 15), windows-20261219 (665, 1).
+
+Replay precision fix: the exported frames.tsv could not reproduce expected.csv even with the
+Python reference (guided drag2_right was off by 1-2 units: %.3f ms and %.4f mm rounding).
+analysis/export_replay.py now writes t_ms with 6 decimals (ns) and x_mm/y_mm as %.17g
+(round-trip doubles); the expected.csv files are byte-identical to before, and the tsv -> CSV
+round trip is now exact for every scenario in Python and in the C++ selftest.

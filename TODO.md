@@ -289,6 +289,13 @@ Per frame `feed(t_ns, touches, click)` → list of ops:
 | `guided-20261217-164451.expected.csv` | its expected totals |
 | `guided-ambiguous-20261218-150756.frames.tsv` | real session 2 (7660 frames, 15 steps) |
 | `guided-ambiguous-20261218-150756.expected.csv` | its expected totals |
+| `windows-20261219.frames.tsv` | first real Windows capture (665 frames, 1 scenario `win-basic`) |
+| `windows-20261219.expected.csv` | its expected totals |
+
+Everything in `windows/replay/` is lossless since 2026-12-19: `export_replay.py` writes `t_ms`
+with 6 decimals (ns) and coordinates as `%.17g` (round-trip doubles); with the old `%.3f` /
+`%.4f` format even the Python reference disagreed with `drag2_right`'s expected row by 1-2
+units when fed its own tsv.
 
 Frame line: `scenario <TAB> t_ms <TAB> click(0|1) <TAB> id,x_mm,y_mm;id,x_mm,y_mm...` (empty last
 field = no fingers). **A new scenario name starts a fresh recognizer** (like the Swift selftest).
@@ -300,14 +307,18 @@ Expected CSV: `scenario,dx,dy,nmove,npress,nvscroll,vsum,nhscroll,hsum` where `d
 `nvscroll/vsum` = count and sum of `d` of `VScroll` ops, same for HScroll.
 
 `mactouch_recognizer_test.exe selftest <frames.tsv> <expected.csv>`: feed all scenarios, print
-the same CSV (or a diff) and exit 0 iff every number matches. Run it on all three pairs:
+the same CSV (or a diff) and exit 0 iff every number matches. Run it on all four pairs (the
+fourth is the real Windows capture from `windows/capture2.jsonl`):
 
 ```bat
 cl /O2 /EHsc /std:c++17 mactouch_recognizer_test.cpp mactouch_recognizer.cpp
 mactouch_recognizer_test.exe selftest replay\synth-vectors.frames.tsv                        replay\synth-vectors.expected.csv
 mactouch_recognizer_test.exe selftest replay\guided-20261217-164451.frames.tsv              replay\guided-20261217-164451.expected.csv
 mactouch_recognizer_test.exe selftest replay\guided-ambiguous-20261218-150756.frames.tsv    replay\guided-ambiguous-20261218-150756.expected.csv
+mactouch_recognizer_test.exe selftest replay\windows-20261219.frames.tsv                    replay\windows-20261219.expected.csv
 ```
+
+(Done 2026-12-19: all four pass with 0 mismatches, 0 missing — see `windows/build_recognizer_test.bat`.)
 
 Spot values to sanity-check by eye (`synth-vectors`): `move1 → -1,3,223,0,0,0,0,0`;
 `click1_drag → 101,0,32,1,0,0,0,0`; `right_drag_click → 41,-32,36,1,0,0,0,0`;
@@ -441,8 +452,9 @@ matter.
 5. [ ] E5: `inject` + registry/EPP values → 1:1 behaviour noted.
 6. [ ] E3: disable the mouse collection (`Disable-PnpDevice`), confirm cursor frozen + frames
        flowing, re-apply behaviour after reconnect. **If this fails, pause and decide Stage 2.**
-7. [ ] Port the recognizer (`mactouch_recognizer.*`, `mactouch_config.h`) with the test harness;
-       pass all three replay files exactly.
+7. [x] Port the recognizer (`mactouch_recognizer.*`, `mactouch_config.h`) with the test harness;
+       pass all three replay files exactly. (2026-12-19: done, plus a 4th pair from the real
+       Windows capture `windows-20261219`; all four pass `selftest` with 0 mismatches.)
 8. [ ] Build `mactouch.cpp` (discovery → reader → recognizer → emitter, EPP neutralised), test
        `--replay` on the synth vectors with the real emitter (watch the cursor).
 9. [ ] Add suppression + reconnect handling + clean exit.

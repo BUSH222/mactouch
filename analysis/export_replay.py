@@ -69,8 +69,8 @@ def export(path, out_dir):
             frames.append({"t_ns": r["t"] - t0, "click": click_in(r["t"]),
                            "touches": [{"id": f["p"], "st": 0x80, "x_mm": f["x"] * 160.0,
                                         "y_mm": f["y"] * 114.9} for f in ts]})
-            rows.append("%s\t%.3f\t%d\t%s" % (sid, (r["t"] - t0) / 1e6, 1 if click_in(r["t"]) else 0,
-                                              ";".join("%d,%.4f,%.4f" % (f["p"], f["x"] * 160.0, f["y"] * 114.9)
+            rows.append("%s\t%.6f\t%d\t%s" % (sid, (r["t"] - t0) / 1e6, 1 if click_in(r["t"]) else 0,
+                                              ";".join("%d,%.17g,%.17g" % (f["p"], f["x"] * 160.0, f["y"] * 114.9)
                                                        for f in ts)))
         ops = recognizer.run_frames(frames)
         mv = [o for o in ops if o["op"] == "move"]
