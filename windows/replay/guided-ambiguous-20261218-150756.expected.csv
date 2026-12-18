@@ -1,0 +1,16 @@
+scenario,dx,dy,nmove,npress,nvscroll,vsum,nhscroll,hsum
+a01_one_then_new_moves_new,-17,-199,152,0,0,0,0,0
+a02_one_then_new_moves_old,277,210,264,0,0,0,0,0
+a03_one_then_new_move_both,-3,146,99,0,131,-612,27,21
+a04_one_then_new_still,-21,-440,77,0,0,0,0,0
+a05_drag1_then_new_moves_new,-191,-45,203,1,0,0,0,0
+a06_drag1_then_new_moves_old,518,-14,116,1,0,0,0,0
+a07_drag1_then_new_move_both,-2,-239,94,1,0,0,0,0
+a08_click2_add3_lift1,5,-5,10,1,0,0,0,0
+a09_click2_add3_lift1_move,2,-2,8,1,6,7,7,9
+a10_scroll2_add3,0,-3,1,1,341,-1006,49,23
+a11_scroll2_lift1_continue,-7,-253,132,0,131,-391,24,-1
+a12_scroll_seq_250,0,0,0,0,168,900,70,-19
+a13_scroll_seq_600,0,0,0,0,164,-1292,67,70
+a14_one_then_new_wait_then_both,-4,-211,94,0,271,-1009,68,61
+a15_click2_then_add3_lift1_move,-230,3,86,1,0,0,0,0

@@ -1,5 +1,9 @@
 # windows/ — step-2 starter kit
 
+**Start here: `../TODO.md`** — the full Windows playbook (toolchain on a clean Tiny10, probing,
+suppression test, the C++ recognizer port with the offline replay data in `replay/`, the live
+engine plan and the verification checklist).
+
 Nothing here has been compiled on Windows yet (it was written on the Mac in step 1). What *is*
 verified: the decoder in `mactouch_probe.cpp` (the `decode_report` function, byte-exact copy of
 `analysis/tp2.py`) was compiled on the host with a shim and run against `vectors.txt`

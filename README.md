@@ -56,7 +56,10 @@ verify/
                           contact stream; space resync · c toggle real cursor · q random target · [ ] gain scale
   mactouch-verify         built binary; selftest_frames.txt + make_selftest_frames.py for the port check
   README.md               usage + how to tune
+TODO.md                 Windows playbook: toolchain on a clean Tiny10, device recon, suppression test,
+                        recognizer port + offline replay test, live engine plan, verification list
 windows/
+  replay/                 frames.tsv + expected.csv exports for the offline recognizer replay test
   mactouch_probe.cpp    step-2 starter: HID collection probe + report-descriptor dump + decoder conformance + overlapped read loop + SendInput smoke test (decoder host-tested; Win32 wrapper not yet compiled on Windows)
   vectors.txt           2009 decoder conformance vectors exported from data/synth/ (analysis/export_vectors.py)
   README.md             build/run order on the Tiny10 machine (RESEARCH §5 checklist items 1-5)
