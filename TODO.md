@@ -73,7 +73,7 @@ replay data), `analysis/` (reference), `data/` (~12 MB), `RESEARCH.md`, `MAPPING
 From `C:\mactouch\windows`:
 
 ```bat
-cl /O2 /EHsc mactouch_probe.cpp /link setupapi.lib hid.lib
+cl /O2 /EHsc mactouch_probe.cpp /link setupapi.lib hid.lib user32.lib
 
 mactouch_probe.exe decode vectors.txt
 ::   expect:  vectors: 2009  mismatches: 0        <- decoder compiled and agrees with the Mac corpus

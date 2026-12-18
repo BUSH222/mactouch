@@ -1,0 +1,7 @@
+HID collections: 5
+vid=004C pid=0265 page=0001 usage=0002 in=8 feat=65 Magic Trackpad
+    hid#{00001124-0000-1000-8000-00805f9b34fb}_vid&0001004c_pid&0265&col01#8&30c4fcab&0&0000#{4d1e55b2-f16f-11cf-88cb-001111000030}
+    hwid=HID\{00001124-0000-1000-8000-00805f9b34fb}_VID&0001004c_PID&0265&Col01
+vid=004C pid=0265 page=FF00 usage=0014 in=3 feat=0 Magic Trackpad
+    hid#{00001124-0000-1000-8000-00805f9b34fb}_vid&0001004c_pid&0265&col02#8&30c4fcab&0&0001#{4d1e55b2-f16f-11cf-88cb-001111000030}
+    hwid=HID\{00001124-0000-1000-8000-00805f9b34fb}_VID&0001004c_PID&0265&Col02

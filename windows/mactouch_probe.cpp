@@ -29,6 +29,12 @@
 #include <string>
 #include <vector>
 
+#ifndef IOCTL_HID_GET_REPORT_DESCRIPTOR
+// kernel-mode HID ioctl; not declared in the user-mode SDK headers (hidclass.h) but honoured
+// by the HID class driver for handles opened with read access
+#define IOCTL_HID_GET_REPORT_DESCRIPTOR 0x000B0000
+#endif
+
 #if defined(_MSC_VER)
 #define strtok_r strtok_s   // MSVC spells the re-entrant strtok differently
 #endif
@@ -181,9 +187,18 @@ static bool open_hid(const std::wstring& path, HANDLE* out, bool rw = true) {
     return *out != INVALID_HANDLE_VALUE;
 }
 
+static bool open_hid_any(const std::wstring& path, HANDLE* out) {
+    // prefer read/write (needed for read/inject commands); a mouse collection is owned
+    // exclusively by mouhid, but opening with access 0 still yields attributes and caps
+    if (open_hid(path, out)) return true;
+    *out = CreateFileW(path.c_str(), 0, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr,
+                       OPEN_EXISTING, 0, nullptr);
+    return *out != INVALID_HANDLE_VALUE;
+}
+
 static bool describe(const std::wstring& path, Iface* info) {
     HANDLE h;
-    if (!open_hid(path, &h)) return false;
+    if (!open_hid_any(path, &h)) return false;
     HIDD_ATTRIBUTES a{sizeof(a)};
     HidD_GetAttributes(h, &a);
     PHIDP_PREPARSED_DATA pp = nullptr;

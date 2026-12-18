@@ -1,0 +1,76 @@
+;
+; mactouchpump.inf - installs mactouchpump2.sys as a LowerFilter on the Magic Trackpad 2's
+; Bluetooth HID mouse collection devnode
+; (HID\{00001124-0000-1000-8000-00805f9b34fb}_VID&0001004c_PID&0265&Col01), keeping the
+; inbox mouhid/mouclass mouse stack above it.  Modeled on the HID filter INF shape:
+; Include=msmouse.inf / Needs=HID_Mouse_Inst.NT*.
+;
+
+[Version]
+Signature="$WINDOWS NT$"
+Class=Mouse
+ClassGuid={4D36E96F-E325-11CE-BFC1-08002BE10318}
+Provider=%Provider%
+CatalogFile=mactouchpump2.cat
+DriverVer=12/18/2026,0.6.0.0
+PnpLockdown=1
+
+[ControlFlags]
+ExcludeFromSelect=*
+
+[DestinationDirs]
+DefaultDestDir = 12
+MactouchPump.CopyList = 12
+
+[SourceDisksNames]
+1=%DiskName%,,
+
+[SourceDisksFiles]
+mactouchpump2.sys = 1,,
+
+[Manufacturer]
+%Manufacturer%=MactouchPump,NTamd64
+
+[MactouchPump.NTamd64]
+%MactouchPump.DeviceDesc%=MactouchPump_Install, HID\{00001124-0000-1000-8000-00805f9b34fb}_VID&0001004c_PID&0265&Col01
+
+[MactouchPump_Install.NT]
+Include=msmouse.inf
+Needs=HID_Mouse_Inst.NT
+CopyFiles=MactouchPump.CopyList
+
+[MactouchPump.CopyList]
+mactouchpump2.sys
+
+[MactouchPump_Install.NT.HW]
+Include=msmouse.inf
+Needs=HID_Mouse_Inst.NT.HW
+AddReg=MactouchPump_AddReg.NT
+
+[MactouchPump_AddReg.NT]
+HKR,,"LowerFilters",0x00010008,"mactouchpump2"
+
+[MactouchPump_Install.NT.Services]
+Include=msmouse.inf
+Needs=HID_Mouse_Inst.NT.Services
+AddService=mactouchpump2,,MactouchPump_Service_Inst
+
+[MactouchPump_Service_Inst]
+DisplayName=%SvcDesc%
+ServiceType=1
+StartType=3
+ErrorControl=1
+ServiceBinary=%12%\mactouchpump2.sys
+
+[MactouchPump_Install.NT.Wdf]
+KmdfService=mactouchpump2,MactouchPump2_wdfsect
+
+[MactouchPump2_wdfsect]
+KmdfLibraryVersion=1.15
+
+[Strings]
+Provider="mactouch"
+Manufacturer="mactouch"
+DiskName="mactouch pump filter"
+MactouchPump.DeviceDesc="Magic Trackpad 2 touch collector (mactouch pump)"
+SvcDesc="mactouch pump filter"

@@ -40,3 +40,10 @@ venv/
 *.ilk
 *.dSYM/
 build/
+
+# windows/driver build + signing output
+windows/driver/*.sys
+windows/driver/*.cat
+windows/driver/*.log
+windows/driver/*.cer
+windows/driver/*.pdb

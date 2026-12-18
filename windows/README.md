@@ -31,9 +31,9 @@ Files:
 Build (x64 Native Tools Command Prompt for VS / Build Tools):
 
 ```
-cl /O2 /EHsc mactouch_probe.cpp /link setupapi.lib hid.lib
+cl /O2 /EHsc mactouch_probe.cpp /link setupapi.lib hid.lib user32.lib
 :: or
-clang-cl /O2 /EHsc mactouch_probe.cpp /link setupapi.lib hid.lib
+clang-cl /O2 /EHsc mactouch_probe.cpp /link setupapi.lib hid.lib user32.lib
 ```
 
 First runs on the Tiny10 machine (in this order — corresponds to RESEARCH.md §5):
