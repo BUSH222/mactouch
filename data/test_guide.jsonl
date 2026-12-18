@@ -1,0 +1,10 @@
+{"event":"start","guide":true,"label":"","os":"Version 15.8.3 (Build 24H241)","out":"data\/test_guide.jsonl","pids":["0x0265","0x0266"],"sources":{"ev":false,"hid":true,"kbd":false,"mt":false},"src":"meta","t":17429258887914,"t0":17429252084280,"ver":"1.0.0","w":1797434382046597000,"w0":1797434382039791000}
+{"event":"hid_manager_open","result":0,"src":"meta","t":17429277277244,"w":1797434382064985000}
+{"id":"idle","note":"step_done","reps":1,"skipped":false,"src":"note","step":0,"t":17429277661422,"w":1797434382065370000}
+{"id":"move1","note":"step_done","reps":1,"skipped":false,"src":"note","step":1,"t":17429277749414,"w":1797434382065457000}
+{"descLen":36,"isKeyboard":false,"maxIn":16,"open":0,"pg":65280,"product":"Magic Trackpad 2","reg":4294968949,"src":"iface","t":17429277792535,"transport":"Bluetooth","us":13,"w":1797434382065500000}
+{"id":"move1_fast","note":"step_done","reps":3,"skipped":true,"src":"note","step":2,"t":17429277805382,"w":1797434382065513000}
+{"descLen":110,"isKeyboard":false,"maxIn":1388,"open":0,"pg":1,"product":"Magic Trackpad 2","reg":4294968947,"src":"iface","t":17429277996781,"transport":"Bluetooth","us":2,"w":1797434382065704000}
+{"descLen":27,"isKeyboard":false,"maxIn":108,"open":0,"pg":65280,"product":"Magic Trackpad 2","reg":4294968951,"src":"iface","t":17429278186563,"transport":"Bluetooth","us":3,"w":1797434382065894000}
+{"descLen":22,"isKeyboard":false,"maxIn":2,"open":0,"pg":65280,"product":"Magic Trackpad 2","reg":4294968943,"src":"iface","t":17429278356776,"transport":"Bluetooth","us":18,"w":1797434382066064000}
+{"descLen":83,"isKeyboard":false,"maxIn":5,"open":0,"pg":65280,"product":"Magic Trackpad 2","reg":4294968945,"src":"iface","t":17429278533830,"transport":"Bluetooth","us":11,"w":1797434382066241000}

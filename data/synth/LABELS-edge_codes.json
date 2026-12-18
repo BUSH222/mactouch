@@ -1,0 +1,423 @@
+{
+  "expectation" : "decoder boundary test: each frame holds one touch at a boundary coordinate",
+  "frame_ms" : 11.111111111111111,
+  "frames" : [
+    {
+      "clicks" : 0,
+      "f" : [
+        {
+          "id" : 1,
+          "maj" : 20,
+          "min" : 18,
+          "orient" : 0,
+          "press" : 60,
+          "size" : 12,
+          "st" : 128,
+          "x" : 0,
+          "y" : 0
+        }
+      ],
+      "t_ms" : 0
+    },
+    {
+      "clicks" : 0,
+      "f" : [
+        {
+          "id" : 1,
+          "maj" : 20,
+          "min" : 18,
+          "orient" : 0,
+          "press" : 60,
+          "size" : 12,
+          "st" : 128,
+          "x" : -1,
+          "y" : -1
+        }
+      ],
+      "t_ms" : 11
+    },
+    {
+      "clicks" : 0,
+      "f" : [
+        {
+          "id" : 1,
+          "maj" : 20,
+          "min" : 18,
+          "orient" : 0,
+          "press" : 60,
+          "size" : 12,
+          "st" : 128,
+          "x" : 1,
+          "y" : 1
+        }
+      ],
+      "t_ms" : 22
+    },
+    {
+      "clicks" : 0,
+      "f" : [
+        {
+          "id" : 1,
+          "maj" : 20,
+          "min" : 18,
+          "orient" : 0,
+          "press" : 60,
+          "size" : 12,
+          "st" : 128,
+          "x" : -4096,
+          "y" : 4096
+        }
+      ],
+      "t_ms" : 33
+    },
+    {
+      "clicks" : 0,
+      "f" : [
+        {
+          "id" : 1,
+          "maj" : 20,
+          "min" : 18,
+          "orient" : 0,
+          "press" : 60,
+          "size" : 12,
+          "st" : 128,
+          "x" : 4095,
+          "y" : -4095
+        }
+      ],
+      "t_ms" : 44
+    },
+    {
+      "clicks" : 0,
+      "f" : [
+        {
+          "id" : 1,
+          "maj" : 20,
+          "min" : 18,
+          "orient" : 0,
+          "press" : 60,
+          "size" : 12,
+          "st" : 128,
+          "x" : -3678,
+          "y" : -2479
+        }
+      ],
+      "t_ms" : 56
+    },
+    {
+      "clicks" : 0,
+      "f" : [
+        {
+          "id" : 1,
+          "maj" : 20,
+          "min" : 18,
+          "orient" : 0,
+          "press" : 60,
+          "size" : 12,
+          "st" : 128,
+          "x" : 3934,
+          "y" : 2586
+        }
+      ],
+      "t_ms" : 67
+    },
+    {
+      "clicks" : 0,
+      "f" : [
+        {
+          "id" : 1,
+          "maj" : 20,
+          "min" : 18,
+          "orient" : 0,
+          "press" : 60,
+          "size" : 12,
+          "st" : 128,
+          "x" : -2048,
+          "y" : 2047
+        }
+      ],
+      "t_ms" : 78
+    },
+    {
+      "clicks" : 0,
+      "f" : [
+        {
+          "id" : 1,
+          "maj" : 20,
+          "min" : 18,
+          "orient" : 0,
+          "press" : 60,
+          "size" : 12,
+          "st" : 128,
+          "x" : 2048,
+          "y" : -2048
+        }
+      ],
+      "t_ms" : 89
+    },
+    {
+      "clicks" : 0,
+      "f" : [
+        {
+          "id" : 1,
+          "maj" : 20,
+          "min" : 18,
+          "orient" : 0,
+          "press" : 60,
+          "size" : 12,
+          "st" : 128,
+          "x" : -4096,
+          "y" : 4095
+        }
+      ],
+      "t_ms" : 100
+    },
+    {
+      "clicks" : 0,
+      "f" : [
+        {
+          "id" : 1,
+          "maj" : 20,
+          "min" : 18,
+          "orient" : 0,
+          "press" : 60,
+          "size" : 12,
+          "st" : 128,
+          "x" : 4095,
+          "y" : -4095
+        }
+      ],
+      "t_ms" : 111
+    },
+    {
+      "clicks" : 0,
+      "f" : [
+        {
+          "id" : 1,
+          "maj" : 20,
+          "min" : 18,
+          "orient" : 0,
+          "press" : 60,
+          "size" : 12,
+          "st" : 192,
+          "x" : 0,
+          "y" : 0
+        }
+      ],
+      "t_ms" : 122
+    },
+    {
+      "clicks" : 0,
+      "f" : [
+
+      ],
+      "t_ms" : 133
+    },
+    {
+      "clicks" : 0,
+      "f" : [
+
+      ],
+      "t_ms" : 144
+    },
+    {
+      "clicks" : 0,
+      "f" : [
+
+      ],
+      "t_ms" : 156
+    },
+    {
+      "clicks" : 0,
+      "f" : [
+
+      ],
+      "t_ms" : 167
+    },
+    {
+      "clicks" : 0,
+      "f" : [
+
+      ],
+      "t_ms" : 178
+    },
+    {
+      "clicks" : 0,
+      "f" : [
+
+      ],
+      "t_ms" : 189
+    },
+    {
+      "clicks" : 0,
+      "f" : [
+
+      ],
+      "t_ms" : 200
+    },
+    {
+      "clicks" : 0,
+      "f" : [
+
+      ],
+      "t_ms" : 211
+    },
+    {
+      "clicks" : 0,
+      "f" : [
+
+      ],
+      "t_ms" : 222
+    },
+    {
+      "clicks" : 0,
+      "f" : [
+
+      ],
+      "t_ms" : 233
+    },
+    {
+      "clicks" : 0,
+      "f" : [
+
+      ],
+      "t_ms" : 244
+    },
+    {
+      "clicks" : 0,
+      "f" : [
+
+      ],
+      "t_ms" : 256
+    },
+    {
+      "clicks" : 0,
+      "f" : [
+
+      ],
+      "t_ms" : 267
+    },
+    {
+      "clicks" : 0,
+      "f" : [
+
+      ],
+      "t_ms" : 278
+    },
+    {
+      "clicks" : 0,
+      "f" : [
+
+      ],
+      "t_ms" : 289
+    },
+    {
+      "clicks" : 0,
+      "f" : [
+
+      ],
+      "t_ms" : 300
+    },
+    {
+      "clicks" : 0,
+      "f" : [
+
+      ],
+      "t_ms" : 311
+    },
+    {
+      "clicks" : 0,
+      "f" : [
+
+      ],
+      "t_ms" : 322
+    },
+    {
+      "clicks" : 0,
+      "f" : [
+
+      ],
+      "t_ms" : 333
+    }
+  ],
+  "generated_at" : "2026-12-16T15:37:40Z",
+  "notes" : [
+    {
+      "t_ms" : 11,
+      "type" : "point",
+      "x" : 0,
+      "y" : 0
+    },
+    {
+      "t_ms" : 22,
+      "type" : "point",
+      "x" : -1,
+      "y" : -1
+    },
+    {
+      "t_ms" : 33,
+      "type" : "point",
+      "x" : 1,
+      "y" : 1
+    },
+    {
+      "t_ms" : 44,
+      "type" : "point",
+      "x" : -4096,
+      "y" : 4096
+    },
+    {
+      "t_ms" : 56,
+      "type" : "point",
+      "x" : 4095,
+      "y" : -4095
+    },
+    {
+      "t_ms" : 67,
+      "type" : "point",
+      "x" : -3678,
+      "y" : -2479
+    },
+    {
+      "t_ms" : 78,
+      "type" : "point",
+      "x" : 3934,
+      "y" : 2586
+    },
+    {
+      "t_ms" : 89,
+      "type" : "point",
+      "x" : -2048,
+      "y" : 2047
+    },
+    {
+      "t_ms" : 100,
+      "type" : "point",
+      "x" : 2048,
+      "y" : -2048
+    },
+    {
+      "t_ms" : 111,
+      "type" : "point",
+      "x" : -4096,
+      "y" : 4095
+    },
+    {
+      "t_ms" : 122,
+      "type" : "point",
+      "x" : 4095,
+      "y" : -4095
+    }
+  ],
+  "rate_hz" : 90,
+  "report_format" : "0x31 prefix4 + N*9 (hid-magicmouse TP2 BT)",
+  "scenario" : "edge_codes",
+  "units" : {
+    "x_max" : 3934,
+    "x_min" : -3678,
+    "x_units_per_mm" : 47.575000000000003,
+    "y_max" : 2586,
+    "y_min" : -2479,
+    "y_units_per_mm" : 44.079999999999998
+  }
+}

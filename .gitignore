@@ -1,0 +1,42 @@
+# macOS Finder / OS metadata
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+*.sparsebundle
+.Spotlight-V100/
+.Trashes/
+.fseventsd/
+.TemporaryItems/
+
+# Windows system files
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+desktop.ini
+$RECYCLE.BIN/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+
+# editors / IDEs
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store?
+
+# build artefacts / binaries produced locally
+*.o
+*.obj
+*.exe
+*.pdb
+*.ilk
+*.dSYM/
+build/

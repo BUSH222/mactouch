@@ -1,0 +1,15 @@
+click1             frames= 161 max|dt_ms|= 0  OK
+click1_drag        frames= 105 max|dt_ms|= 0  OK
+click2             frames= 152 max|dt_ms|= 0  OK
+edge_codes         frames=  31 max|dt_ms|= 0  OK
+idle               frames= 136 max|dt_ms|= 0  OK
+left_drag_tap      frames= 124 max|dt_ms|= 0  OK
+move1              frames= 227 max|dt_ms|= 0  OK
+right_drag_click   frames=  99 max|dt_ms|= 0  OK
+right_drag_tap     frames=  98 max|dt_ms|= 0  OK
+scroll2_flick      frames= 184 max|dt_ms|= 0  OK
+scroll2_horiz      frames= 147 max|dt_ms|= 0  OK
+scroll2_slow       frames= 167 max|dt_ms|= 0  OK
+tap1               frames= 189 max|dt_ms|= 0  OK
+tap2               frames= 189 max|dt_ms|= 0  OK
+TOTAL: 14 scenarios, 2009 frames, ALL OK

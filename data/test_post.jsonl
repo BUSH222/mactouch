@@ -1,0 +1,10 @@
+{"event":"start","guide":false,"label":"","os":"Version 15.8.3 (Build 24H241)","out":"data\/test_post.jsonl","pids":["0x0265","0x0266"],"sources":{"ev":true,"hid":true,"kbd":true,"mt":false},"src":"meta","t":15862892270413,"t0":15862883208621,"ver":"1.0.0","w":1797432815660414000,"w0":1797432815651349000}
+{"event":"hid_manager_open","result":0,"src":"meta","t":15862924073603,"w":1797432815692216000}
+{"event":"ev_tap_started","src":"meta","t":15862955933957,"w":1797432815724079000}
+{"descLen":36,"isKeyboard":false,"maxIn":16,"open":0,"pg":65280,"product":"Magic Trackpad 2","reg":4294968949,"src":"iface","t":15862956408271,"transport":"Bluetooth","us":13,"w":1797432815724556000}
+{"descLen":83,"isKeyboard":false,"maxIn":5,"open":0,"pg":65280,"product":"Magic Trackpad 2","reg":4294968945,"src":"iface","t":15862956626067,"transport":"Bluetooth","us":11,"w":1797432815724769000}
+{"descLen":22,"isKeyboard":false,"maxIn":2,"open":0,"pg":65280,"product":"Magic Trackpad 2","reg":4294968943,"src":"iface","t":15862956805095,"transport":"Bluetooth","us":18,"w":1797432815724948000}
+{"descLen":182,"isKeyboard":true,"maxIn":65,"open":0,"pg":1,"product":"Ted’s Magic Keyboard","reg":4294968860,"src":"iface","t":15862956989373,"transport":"Bluetooth","us":6,"w":1797432815725136000}
+{"descLen":110,"isKeyboard":false,"maxIn":1388,"open":0,"pg":1,"product":"Magic Trackpad 2","reg":4294968947,"src":"iface","t":15862957175509,"transport":"Bluetooth","us":2,"w":1797432815725318000}
+{"descLen":27,"isKeyboard":false,"maxIn":108,"open":0,"pg":65280,"product":"Magic Trackpad 2","reg":4294968951,"src":"iface","t":15862957346946,"transport":"Bluetooth","us":3,"w":1797432815725490000}
+{"counts":{"iface":6,"meta":3},"event":"end","reason":"duration","src":"meta","t":15870094734915,"w":1797432822863042000}

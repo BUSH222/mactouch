@@ -1,0 +1,12 @@
+{"event":"start","guide":false,"label":"idle-test","os":"Version 15.8.3 (Build 24H241)","out":"data\/test_idle.jsonl","pids":["0x0265","0x0266"],"sources":{"ev":true,"hid":true,"kbd":true,"mt":true},"src":"meta","t":15746658621539,"t0":15746653477938,"ver":"1.0.0","w":1797432699424158000,"w0":1797432699419012000}
+{"event":"hid_manager_open","result":0,"src":"meta","t":15746687762267,"w":1797432699453298000}
+{"event":"mt_device","family":129,"id":963251978,"index":0,"src":"meta","t":15746689010883,"w":1797432699454546000}
+{"event":"mt_device_start","index":0,"result":0,"src":"meta","t":15746689181582,"w":1797432699454717000}
+{"event":"ev_tap_started","src":"meta","t":15746726267986,"w":1797432699491805000}
+{"descLen":36,"isKeyboard":false,"maxIn":16,"open":0,"pg":65280,"product":"Magic Trackpad 2","reg":4294968949,"src":"iface","t":15746726716580,"transport":"Bluetooth","us":13,"w":1797432699492253000}
+{"descLen":83,"isKeyboard":false,"maxIn":5,"open":0,"pg":65280,"product":"Magic Trackpad 2","reg":4294968945,"src":"iface","t":15746726925014,"transport":"Bluetooth","us":11,"w":1797432699492461000}
+{"descLen":22,"isKeyboard":false,"maxIn":2,"open":0,"pg":65280,"product":"Magic Trackpad 2","reg":4294968943,"src":"iface","t":15746727104268,"transport":"Bluetooth","us":18,"w":1797432699492640000}
+{"descLen":182,"isKeyboard":true,"maxIn":65,"open":0,"pg":1,"product":"Ted’s Magic Keyboard","reg":4294968860,"src":"iface","t":15746727287610,"transport":"Bluetooth","us":6,"w":1797432699492827000}
+{"descLen":110,"isKeyboard":false,"maxIn":1388,"open":0,"pg":1,"product":"Magic Trackpad 2","reg":4294968947,"src":"iface","t":15746727473859,"transport":"Bluetooth","us":2,"w":1797432699493010000}
+{"descLen":27,"isKeyboard":false,"maxIn":108,"open":0,"pg":65280,"product":"Magic Trackpad 2","reg":4294968951,"src":"iface","t":15746727647258,"transport":"Bluetooth","us":3,"w":1797432699493183000}
+{"counts":{"iface":6,"meta":5},"event":"end","reason":"duration","src":"meta","t":15751863432230,"w":1797432704629078000}

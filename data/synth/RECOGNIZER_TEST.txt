@@ -1,0 +1,45 @@
+click1             ops={'ldown': 2, 'lup': 2}                                                           OK
+click1_drag        ops={'ldown': 1, 'move': 32, 'lup': 1}                                               OK
+click2             ops={'rdown': 2, 'rup': 2}                                                           OK
+edge_codes         ops={'move': 8}                                                                      OK
+idle               ops={}                                                                               OK
+left_drag_tap      ops={'move': 35}                                                                     OK
+move1              ops={'move': 223}                                                                    OK
+right_drag_click   ops={'rdown': 1, 'move': 36, 'rup': 1}                                               OK
+right_drag_tap     ops={'vscroll': 34, 'hscroll': 34}                                                   OK
+scroll2_flick      ops={'vscroll': 179}                                                                 OK
+scroll2_horiz      ops={'hscroll': 97}                                                                  OK
+scroll2_slow       ops={'vscroll': 116}                                                                 OK
+tap1               ops={}                                                                               OK
+tap2               ops={}                                                                               OK
+tap_on:tap1        ops={'ldown': 3, 'lup': 3}                                                           OK
+tap_on:tap2        ops={'rdown': 3, 'rup': 3}                                                           OK
+tap_on:left_drag_tap ops={'ldown': 1, 'move': 35, 'lup': 1}                                               OK
+tap_on:right_drag_tap ops={'rdown': 1, 'move': 31, 'rup': 1}                                               OK
+extra: two-finger tap, staggered lift + jitter                            OK
+extra: single-finger tap                                                  OK
+extra: two-finger hold-release 300 ms                                     OK
+extra: two fingers held 400 ms then move => scroll, no button             OK
+extra: one finger hold 600 ms + release                                   OK
+extra: second finger joins a moving finger => scroll only                 OK
+extra: sign: finger up+right => dx>0, dy<0                                OK
+extra: topmost finger drives: lower finger moving alone is ignored        OK
+extra: finger landing above takes the pointer (anchored, no jump)         OK
+extra: topmost lifts => next topmost takes over, anchored                 OK
+extra: 2-finger click + 3rd finger + lift original: no jump, drag continues OK
+extra: scroll engages when 2 fingers (landed 0.44 s apart) both move      OK
+extra: scroll: lift one finger -> pointer resumes anchored                OK
+extra: drag with 2 fingers moving: no scroll, no jump                     OK
+extra: 1-finger physical click => ldown/lup                               OK
+extra: 2-finger physical click => rdown/rup                               OK
+extra: tap_on: two-finger tap, staggered lift + jitter                    OK
+extra: tap_on: single-finger tap                                          OK
+extra: tap_on: two-finger hold-release 300 ms                             OK
+extra: tap_on: two fingers held 400 ms then move => tap-hold RIGHT DRAG   OK
+extra: tap_on: one finger hold 600 ms + release                           OK
+extra: tap_on: second finger joins a moving finger => scroll only         OK
+extra: tap_on: sign: finger up+right => dx>0, dy<0                        OK
+extra: tap_on: finger landing above takes the pointer (anchored, no jump) OK
+extra: tap_on: 2-finger click + 3rd finger + lift original: no jump, drag continues OK
+extra: tap_on: 1-finger physical click => ldown/lup                       OK
+extra: tap_on: 2-finger physical click => rdown/rup                       OK

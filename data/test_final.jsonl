@@ -1,0 +1,12 @@
+{"event":"start","guide":false,"label":"final-smoke","os":"Version 15.8.3 (Build 24H241)","out":"data\/test_final.jsonl","pids":["0x0265","0x0266"],"sources":{"ev":true,"hid":true,"kbd":true,"mt":true},"src":"meta","t":18253780753770,"t0":18253774066162,"ver":"1.0.0","w":1797435206566390000,"w0":1797435206559700000}
+{"event":"hid_manager_open","result":0,"src":"meta","t":18253816634983,"w":1797435206602271000}
+{"event":"mt_device","family":129,"id":963251978,"index":0,"src":"meta","t":18253817945291,"w":1797435206603581000}
+{"event":"mt_device_start","index":0,"result":0,"src":"meta","t":18253818137809,"w":1797435206603774000}
+{"event":"ev_tap_started","src":"meta","t":18253851661321,"w":1797435206637299000}
+{"descLen":22,"isKeyboard":false,"maxIn":2,"open":0,"pg":65280,"product":"Magic Trackpad 2","reg":4294968943,"src":"iface","t":18253852129379,"transport":"Bluetooth","us":18,"w":1797435206637765000}
+{"descLen":83,"isKeyboard":false,"maxIn":5,"open":0,"pg":65280,"product":"Magic Trackpad 2","reg":4294968945,"src":"iface","t":18253852338616,"transport":"Bluetooth","us":11,"w":1797435206637978000}
+{"descLen":27,"isKeyboard":false,"maxIn":108,"open":0,"pg":65280,"product":"Magic Trackpad 2","reg":4294968951,"src":"iface","t":18253852525170,"transport":"Bluetooth","us":3,"w":1797435206638161000}
+{"descLen":36,"isKeyboard":false,"maxIn":16,"open":0,"pg":65280,"product":"Magic Trackpad 2","reg":4294968949,"src":"iface","t":18253852700424,"transport":"Bluetooth","us":13,"w":1797435206638336000}
+{"descLen":182,"isKeyboard":true,"maxIn":65,"open":0,"pg":1,"product":"Ted’s Magic Keyboard","reg":4294968860,"src":"iface","t":18253852882222,"transport":"Bluetooth","us":6,"w":1797435206638518000}
+{"descLen":110,"isKeyboard":false,"maxIn":1388,"open":0,"pg":1,"product":"Magic Trackpad 2","reg":4294968947,"src":"iface","t":18253853065702,"transport":"Bluetooth","us":2,"w":1797435206638705000}
+{"counts":{"iface":6,"meta":5},"event":"end","reason":"duration","src":"meta","t":18258001129964,"w":1797435210786836000}
