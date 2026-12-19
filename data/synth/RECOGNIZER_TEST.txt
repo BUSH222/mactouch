@@ -1,5 +1,5 @@
 click1             ops={'ldown': 2, 'lup': 2}                                                           OK
-click1_drag        ops={'ldown': 1, 'move': 32, 'lup': 1}                                               OK
+click1_drag        ops={'move': 32, 'ldown': 1, 'lup': 1}                                               OK
 click2             ops={'rdown': 2, 'rup': 2}                                                           OK
 edge_codes         ops={'move': 8}                                                                      OK
 idle               ops={}                                                                               OK
@@ -18,6 +18,9 @@ tap_on:left_drag_tap ops={'ldown': 1, 'move': 35, 'lup': 1}                     
 tap_on:right_drag_tap ops={'rdown': 1, 'move': 31, 'rup': 1}                                               OK
 extra: two-finger tap, staggered lift + jitter                            OK
 extra: single-finger tap                                                  OK
+extra: staggered 2-finger click, 2nd finger 33 ms after press => right    OK
+extra: staggered 2-finger click, 2nd finger too late (300 ms) => left     OK
+extra: resting finger click => immediate ldown (no deferral)              OK
 extra: two-finger hold-release 300 ms                                     OK
 extra: two fingers held 400 ms then move => scroll, no button             OK
 extra: one finger hold 600 ms + release                                   OK
@@ -34,6 +37,9 @@ extra: 1-finger physical click => ldown/lup                               OK
 extra: 2-finger physical click => rdown/rup                               OK
 extra: tap_on: two-finger tap, staggered lift + jitter                    OK
 extra: tap_on: single-finger tap                                          OK
+extra: tap_on: staggered 2-finger click, 2nd finger 33 ms after press => right OK
+extra: tap_on: staggered 2-finger click, 2nd finger too late (300 ms) => left OK
+extra: tap_on: resting finger click => immediate ldown (no deferral)      OK
 extra: tap_on: two-finger hold-release 300 ms                             OK
 extra: tap_on: two fingers held 400 ms then move => tap-hold RIGHT DRAG   OK
 extra: tap_on: one finger hold 600 ms + release                           OK

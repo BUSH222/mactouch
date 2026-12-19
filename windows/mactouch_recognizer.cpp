@@ -338,7 +338,9 @@ void Recognizer::feed_frame(const Frame& fr) {
         }
     }
 
-    // ── click bit edges (button by TOTAL finger count: 2 fingers + press = right) ──
+    // ── click bit edges (button by TOTAL finger count: 2 fingers + press = right;
+    //    a press with ONE finger is held back while that finger has just landed, to see
+    //    whether a second finger lands within right_click_delay_ms of its landing) ──
     if (n_all > 0 && click && !prev_click_) {
         if (mode_ == Mode::Scroll || mode_ == Mode::Momentum) {
             mode_ = Mode::Idle;
@@ -346,16 +348,43 @@ void Recognizer::feed_frame(const Frame& fr) {
             scroll_ids_.clear();
         }
         bool right = (n_all >= 2 && cfg.click_two_fingers_right);
-        press(t, right, "click-bit");
+        double delay_ns = cfg.right_click_delay_ms * 1e6;
+        if (!right && n_all == 1 && delay_ns > 0) {
+            uint64_t t_land = 0;
+            for (int i : allt) {
+                auto it = land_.find(i);
+                if (it != land_.end() && it->second.first > t_land) t_land = it->second.first;
+            }
+            if ((double)((int64_t)t - (int64_t)t_land) <= delay_ns) {
+                pending_press_ = true;
+                pending_deadline_ = t_land + (uint64_t)(delay_ns + 0.5);
+            }
+        }
+        if (!pending_press_) press(t, right, "click-bit");
         release_on_ = 1;  // "click"
         mode_ = Mode::Move;
         last_move_ = pos_get(track_);
         armed_ = false;
     } else if (!click && prev_click_ && release_on_ == 1) {
+        if (pending_press_) {
+            pending_press_ = false;
+            press(t, false, "click-bit");
+        }
         release(t, "click-bit-up");
         if (n_all > 0) {
             mode_ = Mode::Move;
             last_move_ = pos_get(track_);
+        }
+    }
+
+    // ── deferred two-finger (right) click decision ──
+    if (pending_press_) {
+        if (click && n_all >= 2) {
+            pending_press_ = false;
+            press(t, true, "click-bit");
+        } else if (n_all == 0 || !click || t >= pending_deadline_) {
+            pending_press_ = false;
+            press(t, false, "click-bit");
         }
     }
 
@@ -408,6 +437,7 @@ void Recognizer::feed_frame(const Frame& fr) {
         vcy_ = 0.0;
         speed_.clear();
         prev_pos_.reset();
+        pending_press_ = false;
         prev_click_ = click;
         return;
     }

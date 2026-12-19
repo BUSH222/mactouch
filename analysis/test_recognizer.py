@@ -70,7 +70,10 @@ def check(sc, ops):
     elif sc == "click1":
         if len(L) != 2: errs.append(f"expected 2 left clicks, got {len(L)}")
         for d, u in L:
-            if not (100 <= u["t_ms"] - d["t_ms"] <= 220): errs.append(f"click hold {u['t_ms'] - d['t_ms']:.0f}ms outside 100-220")
+            # right_click_delay_ms=200 defers a click pressed with one just-landed finger: the
+            # vector presses 100 ms (and 111 ms) after the finger landed, so LDown appears at
+            # the deadline (t_land+200) and the hold shows shorter than the recorded click
+            if not (30 <= u["t_ms"] - d["t_ms"] <= 220): errs.append(f"click hold {u['t_ms'] - d['t_ms']:.0f}ms outside 30-220")
         if moves or vs: errs.append("unexpected moves/scroll")
     elif sc == "click1_drag":
         if len(L) != 1: errs.append(f"expected 1 left drag, got {len(L)}")
@@ -192,6 +195,33 @@ def extra_tests(cfg, label):
     names = [o["op"] for o in recognizer.run_frames(fr, cfg)]
     exp = ["ldown", "lup"] if tap else []
     out.append((label + "single-finger tap", names == exp, names))
+
+    # 2b. staggered two-finger physical click: press with one just-landed finger, second finger
+    #     lands within right_click_delay_ms (200 ms of the first finger's landing) => RIGHT click
+    fr = [mk(0, [(1, 80, 57)]), mk(11, [(1, 80, 57)], click=1), mk(22, [(1, 80, 57)], click=1),
+          mk(33, [(1, 80, 57), (2, 100, 40)], click=1), mk(44, [(1, 80, 57), (2, 100, 40)], click=1),
+          mk(55, [(1, 80, 57), (2, 100, 40)], click=1), mk(66, [])]
+    ops = recognizer.run_frames(fr, cfg)
+    names = [o["op"] for o in ops]
+    right_in_time = (names == ["rdown", "rup"] and abs(ops[0]["t_ms"] - 33.0) < 0.01)
+    out.append((label + "staggered 2-finger click, 2nd finger 33 ms after press => right", right_in_time, [(o["op"], o["t_ms"]) for o in ops]))
+
+    # 2c. same, but the second finger lands AFTER the delay (t_land + 200 ms) => plain LEFT click
+    fr = [mk(0, [(1, 80, 57)]), mk(11, [(1, 80, 57)], click=1), mk(150, [(1, 80, 57)], click=1),
+          mk(210, [(1, 80, 57)], click=1), mk(300, [(1, 80, 57), (2, 100, 40)], click=1),
+          mk(320, [(1, 80, 57), (2, 100, 40)], click=0), mk(350, [(1, 80, 57)], click=0)]
+    ops = recognizer.run_frames(fr, cfg)
+    names = [o["op"] for o in ops]
+    out.append((label + "staggered 2-finger click, 2nd finger too late (300 ms) => left", names == ["ldown", "lup"], [(o["op"], o["t_ms"]) for o in ops]))
+
+    # 2d. ordinary single-finger click with the finger resting long before the press:
+    #     immediate ldown (no deferral; the 200 ms window is measured from the finger's landing)
+    fr = [mk(0, [(1, 80, 57)]), mk(250, [(1, 80, 57)], click=1), mk(280, [(1, 80, 57)], click=1),
+          mk(300, [(1, 80, 57)], click=0), mk(320, [])]
+    ops = recognizer.run_frames(fr, cfg)
+    names = [o["op"] for o in ops]
+    ok = names == ["ldown", "lup"] and abs(ops[0]["t_ms"] - 250.0) < 0.01
+    out.append((label + "resting finger click => immediate ldown (no deferral)", ok, [(o["op"], o["t_ms"]) for o in ops]))
 
     # 3. two fingers held 300 ms with tiny jitter then released
     fr = [mk(i * dt, [(1, 77 + 0.1 * (i % 2), 57), (2, 83, 57)]) for i in range(27)] + [mk(27 * dt, [])]

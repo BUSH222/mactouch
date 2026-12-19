@@ -101,3 +101,29 @@ mactouch_recognizer_test.exe selftest replay\windows-20261219.frames.tsv        
 
 (Replay tsv precision was fixed on 2026-12-19: `export_replay.py` now writes t_ms at ns and
 coordinates at `%.17g`, so parsing a tsv reproduces expected.csv for every scenario.)
+
+
+## Engine and verify tool notes (2026-12-19/20)
+
+- `mactouch.exe` (build: `build_mactouch.bat`; sources `mactouch.cpp`, `mactouch_recognizer.*`,
+  `mactouch_config.h`): `run` reads frames from `\\.\mactouchpump2`, neutralises Windows
+  pointer acceleration (`SPI_GETMOUSE` saved to `%LOCALAPPDATA%\mactouch\state.txt`, set to
+  0/0/0 speed 10, restored on exit / by `mactouch stop`, which also signals a running engine
+  via the `mactouch_stop_event`), feeds the recognizer and emits with SendInput (moves, L/R
+  buttons, WHEEL/HWHEEL). `replay <frames.tsv>` drives the same emitter from a recording
+  (`--speed`, `--dry`), `selftest` spawns `mactouch_recognizer_test.exe`.
+- **Resolution-scaled pointer gain**: the gain table was fitted on a 2048x1152 display, so
+  the emitter scales Move deltas by `screen_width/2048` (x) and `screen_height/1152` (y),
+  physical pixels (`SetProcessDPIAware`); `--gain <x>` multiplies on top. On 1920x1080 that is
+  0.9375. The verify canvas applies the same scale.
+- **Right-click stagger** (`right_click_delay_ms = 200` in `mactouch_config.h` and
+  `analysis/recognizer.py` DEFAULTS): a click pressed with one finger that landed within the
+  delay is held back — a second finger landing before `t_land + delay` gives RDOWN, otherwise
+  it resolves to LDOWN (at the deadline or at release). Placeholder value, to be measured on
+  macOS.
+- `mactouch_verify.exe` (build: `build_mactouch_verify.bat`; `mactouch_verify.cpp`): the
+  Windows counterpart of `verify/mactouch-verify` — fullscreen black canvas with the
+  recognizer's predicted dot (white / yellow = left held / red = right held) vs the real
+  cursor, HUD (err now, last resync, resyncs, gain scale + resolution factors, buttons,
+  target, status/frames/dt). Keys: space resync, c hide/show cursor, q target (hit/miss),
+  [ / ] gain scale, esc quit.

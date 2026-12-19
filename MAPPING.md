@@ -181,7 +181,12 @@ fingers land ──▶ PENDING   driver = the TOPMOST finger (largest MT y = nea
    ├─ click 0→1 (any time) ──▶ button = LEFT if 1 finger is down, RIGHT if ≥ 2 fingers are down;
    │                      LDOWN/RDOWN at the click edge (a running scroll is ended), moves
    │                      become drag moves, LUP/RUP at click 1→0 (11–45 ms before the fingers
-   │                      lift); a held button blocks the scroll gate
+   │                      lift); a held button blocks the scroll gate.  Staggered fingers
+   │                      (right_click_delay_ms, 200 ms placeholder — macOS allows a small
+   │                      delay between the two fingers): a click pressed with ONE finger that
+   │                      landed ≤ delay ago is decided later — a second finger landing before
+   │                      t_land + delay makes it RDOWN (at that frame); otherwise LDOWN at
+   │                      t_land + delay, or LDOWN+LUP at the click release if released sooner
    ├─ driver lifts ──▶ the next-topmost finger becomes driver, anchored at its position (no jump)
    ├─ a finger lands ABOVE the driver ──▶ it becomes driver, anchored at its landing point
    │                      (no jump); a finger landing BELOW the driver is ignored for the pointer

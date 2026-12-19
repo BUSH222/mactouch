@@ -67,6 +67,11 @@ DEFAULTS = {
     "click_two_fingers_right": True, # MEASURED: two-finger physical click -> rdown (click2),
                                      # two-finger physical click + drag -> right drag (drag2_right,
                                      # click2_drag_right)
+    "right_click_delay_ms": 200.0,   # two-finger (right) click with staggered fingers: a click
+                                     # pressed with ONE finger still counts as right when the
+                                     # second finger lands within this delay of the first
+                                     # finger's landing (macOS allows a small stagger; 0.2 s is
+                                     # a placeholder until measured on macOS); 0 disables.
     "s_tap_mm": 0.85,                # pointer deadband / 1-finger slop (MEASURED 0.41-1.71 mm)
     "s_slop2_mm": 1.2,               # 2-finger tap slop (tap mode only)
     "s_scroll_mm": 1.0,              # 2-finger scroll engage (MEASURED bounds 0.56 .. 0.90-1.91 mm)
@@ -154,6 +159,8 @@ class Recognizer:
         self.held = None            # None | "left" | "right"
         self.release_on = None      # "click" | "lift"
         self.prev_click = False
+        self.pending_press = False  # single-finger click edge waiting for a 2nd finger
+        self.pending_deadline = 0   # ... until this time (first finger landing + delay)
         self.scroll_ids = set()     # fingers that took part in the current scroll
         self.last_c = None          # scroll centroid in the previous frame
         self.acc_x = 0.0
@@ -338,23 +345,44 @@ class Recognizer:
                 self.anchor = None
                 self.last_move = None
 
-        # ── click bit edges (button by TOTAL finger count: 2 fingers + press = right) ──
+        # ── click bit edges (button by TOTAL finger count: 2 fingers + press = right;
+        #    a press with ONE finger is held back while that finger has just landed, to see
+        #    whether a second finger lands within right_click_delay_ms of its landing) ──
         if n_all > 0 and click and not self.prev_click:
             if self.mode in ("scroll", "momentum"):
                 self.mode = "idle"
                 self.vel_pts = 0.0
                 self.scroll_ids = set()
-            btn = "right" if (n_all >= 2 and cfg["click_two_fingers_right"]) else "left"
-            self._press(t, btn, "click-bit")
+            right = (n_all >= 2 and cfg["click_two_fingers_right"])
+            delay_ns = cfg["right_click_delay_ms"] * 1e6
+            if not right and n_all == 1 and delay_ns > 0:
+                t_land = max(self.land[x["id"]][0] for x in allt)
+                if t - t_land <= delay_ns:
+                    self.pending_press = True
+                    self.pending_deadline = t_land + delay_ns
+            if not self.pending_press:
+                self._press(t, "right" if right else "left", "click-bit")
             self.release_on = "click"
             self.mode = "move"
             self.last_move = pos.get(self.track)
             self.armed = False
         elif (not click) and self.prev_click and self.release_on == "click":
+            if self.pending_press:
+                self.pending_press = False
+                self._press(t, "left", "click-bit")
             self._release(t, "click-bit-up")
             if n_all > 0:
                 self.mode = "move"
                 self.last_move = pos.get(self.track)
+
+        # ── deferred two-finger (right) click decision ──
+        if self.pending_press:
+            if click and n_all >= 2:
+                self.pending_press = False
+                self._press(t, "right", "click-bit")
+            elif n_all == 0 or (not click) or t >= self.pending_deadline:
+                self.pending_press = False
+                self._press(t, "left", "click-bit")
 
         if n_all == 0:
             if self.mode == "pending" and cfg["tap_to_click"] and self.origin is not None:
@@ -400,6 +428,7 @@ class Recognizer:
             self.vcy = 0.0
             self.speed = {}
             self._prev_pos = None
+            self.pending_press = False
             self.prev_click = click
             return self.ops
 

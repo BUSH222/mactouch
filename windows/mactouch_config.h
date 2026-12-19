@@ -16,6 +16,11 @@ struct Config {
     bool tap_to_click = false;
     bool two_finger_tap_right_click = true;
     bool click_two_fingers_right = true;   // MEASURED: two-finger physical click -> rdown
+    // Two-finger (right) click with staggered fingers: a click pressed with ONE finger still
+    // counts as right when the second finger lands within this delay of the first finger's
+    // landing (macOS allows a small stagger; 0.2 s is a placeholder until measured on macOS;
+    // 0 disables). While the decision is pending the left press is held back.
+    double right_click_delay_ms = 200.0;
 
     double s_tap_mm = 0.85;        // pointer deadband / 1-finger slop
     double s_slop2_mm = 1.2;       // 2-finger tap slop (tap mode only)

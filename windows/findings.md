@@ -237,3 +237,26 @@ Python reference (guided drag2_right was off by 1-2 units: %.3f ms and %.4f mm r
 analysis/export_replay.py now writes t_ms with 6 decimals (ns) and x_mm/y_mm as %.17g
 (round-trip doubles); the expected.csv files are byte-identical to before, and the tsv -> CSV
 round trip is now exact for every scenario in Python and in the C++ selftest.
+
+## 10. Engine polish (2026-12-19/20)
+
+- Y sign in the live decoder: Linux hid-magicmouse negates the raw Y (its ABS_MT_POSITION_Y
+  is down-positive; raw device Y is inverted vs pointer motion). tp2.y is therefore
+  down-positive, while the recognizer's y_mm is up-positive (macOS convention). The engine and
+  verify canvas convert with y_mm = (-c.y - Y_MIN)/Y_UPMM; first live test had vertical motion
+  inverted because of this.
+- SPI_SETMOUSESPEED takes the speed as the VALUE in pvParam (uiParam 0); calling it with the
+  speed in uiParam returns FALSE silently. SPIF_UPDATEINIFILE makes the change visible in
+  HKCU\Control Panel\Mouse (used to verify neutralise/restore).
+- Pointer gain is scaled by screen / 2048x1152 (the Mac display the table was fitted on),
+  per axis, after SetProcessDPIAware(); 1920x1080 -> 0.9375 ("slightly too fast" fixed).
+- Right-click stagger: right_click_delay_ms = 200 (placeholder until measured on macOS):
+  a click pressed with ONE finger that landed within the delay is deferred; a second finger
+  landing before t_land + delay -> RDOWN; otherwise LDOWN (at deadline or at release).
+  Python reference updated (test_recognizer: 33 extra cases pass; click1's synthetic press
+  lands 100 ms after the finger, so its deferred LDown shows a shorter hold); replay expected
+  CSVs unchanged; C++ port re-verified on all four replay pairs + a synthetic click-delay set.
+- Frame timing observed in live logs: pad reports arrive every 11.25 ms median (89 Hz), Move
+  ops on 75% of frames, median inter-op 11.26 ms; the device's 12-bit timestamp shows ~28% of
+  reports missed (delta 2, likely the pump re-arm gap). Slow sub-1-px motion quantises to
+  1 px steps every ~22 ms median.

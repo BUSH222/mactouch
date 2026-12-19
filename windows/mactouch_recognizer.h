@@ -87,6 +87,8 @@ private:
     int held_ = 0;                        // 0 none, 1 left, 2 right
     int release_on_ = 0;                  // 0 none, 1 "click", 2 "lift"
     bool prev_click_ = false;
+    bool pending_press_ = false;    // single-finger click edge waiting for a 2nd finger
+    uint64_t pending_deadline_ = 0; // ... until this time (first finger landing + delay)
     std::set<int> scroll_ids_;            // fingers taking part in the current scroll
     std::optional<Point> last_c_;         // scroll centroid in the previous frame
     double acc_x_ = 0.0;
