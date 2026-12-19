@@ -1,4 +1,9 @@
-# windows/ — step-2 starter kit
+# windows/ - step-2 starter kit and the working Windows implementation
+
+**Install:** run `powershell -ExecutionPolicy Bypass -File windows\setup.ps1` (elevated; one
+shot: test signing, cert, Boot Camp driver removal, build, sign, filter install, logon task).
+Full instructions: the root `README.md` ("Installation"); filter internals: `driver/README.md`;
+measured findings: `findings.md`.
 
 **Start here: `../TODO.md`** — the full Windows playbook (toolchain on a clean Tiny10, probing,
 suppression test, the C++ recognizer port with the offline replay data in `replay/`, the live
