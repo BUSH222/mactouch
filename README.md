@@ -1,4 +1,224 @@
-# mactouch — step 1: capture tooling + Windows research for a macOS-feel Magic Trackpad 2 layer
+# mactouch — a macOS-feel Magic Trackpad 2 layer for Windows (Boot Camp)
+
+A translation layer that makes the Apple Magic Trackpad 2 on Windows (Boot Camp, tested on
+Tiny10 / Windows 10 LTSC 19044 x64) feel like it does on macOS: pointer driven by one finger
+(topmost) with the fitted macOS gain curve, two-finger scrolling with momentum, physical
+click = left, two-finger (or slightly staggered) physical click = right click / right drag.
+Tap to click is off (project decision) — taps do nothing.
+
+It consists of a small kernel filter (to get the raw multitouch stream on Windows with the
+inbox Bluetooth HID stack) and a user-mode engine that runs the recognizer and emits pointer,
+button and wheel input with `SendInput`.
+
+## How it works
+
+```
+Magic Trackpad 2 (BT) ── BTHENUM devnode ── hidbth / hidclass ── HID collections
+                                                              ├─ Col02  vendor (battery, ignored)
+                                                              └─ Col01  mouse collection (mouhid)
+                                                                    ▲  LowerFilter: mactouchpump2.sys
+mactouchpump2.sys (kernel filter, windows/driver/)
+  · detours the HID transport dispatch, sends the mode-switch feature report F1 02 01
+    (the pad then sends raw 0x31 multitouch frames only — the mouse collection goes silent)
+  · reads those frames itself with IOCTL_HID_READ_REPORT and queues them for user mode
+  · control device \Device\mactouchpump2:  IOCTL_MACTOUCH_GET_STATE (diag),
+                                           IOCTL_MACTOUCH_READ_FRAME (blocking, gives the next frame)
+mactouch.exe (user-mode engine, windows/mactouch.cpp)
+  · opens \??\mactouchpump2, decodes each 0x31 report (ms -> mm, touches with state 0x80)
+  · Recognizer (windows/mactouch_recognizer.* — C++17 port of analysis/recognizer.py, model v3)
+  · SendInput: relative moves / L,R buttons / WHEEL,HWHEEL
+  · neutralises Windows pointer acceleration while running, restores it on exit
+```
+
+Notable behaviours of the recognizer/engine (details in `MAPPING.md` §3 and `windows/README.md`):
+
+- pointer: the **topmost** touching finger moves the cursor (`dx = +g(v)·Δx_mm`, `dy = −g(v)·Δy_mm`),
+  gain table fitted on macOS, `g(v)` interpolated log-log in finger speed; a finger landing
+  above the driver takes over anchored (no jump); a finger below is ignored for the pointer.
+- **resolution-scaled gain**: the table was fitted on a 2048x1152 display; the engine scales
+  emitted deltas by `screen / 2048x1152` per axis (as physical pixels). On 1920x1080 the factor
+  is 0.9375. `--gain <x>` multiplies on top.
+- scroll: when two fingers move concurrently (each EMA speed > 5 mm/s and > 0.5 mm from its
+  landing, no button held) the pointer freezes and WHEEL/HWHEEL come from the scroll-centroid
+  speed (`px/mm = 1.228·v^0.378`, floor 4 px/mm; natural direction: fingers up → wheel
+  forward-negative); momentum after the fingers lift (λ = 3.90 1/s, ≥ 80 mm/s start, 60 Hz).
+  Three or more fingers: nothing.
+- clicks: from bit 0 of byte 1 of the 0x31 report (the physical button). One finger = left,
+  ≥ 2 fingers = right; **staggered two-finger click**: a press with one finger that landed
+  within `right_click_delay_ms` (200 ms, in `windows/mactouch_config.h` and
+  `analysis/recognizer.py` DEFAULTS) is held back — the second finger landing in time makes
+  it a right click, otherwise it resolves to a left click. Click + move = drag / right drag.
+- mouse settings while running: `SPI_SETMOUSE` thresholds 0/0 accel 0, speed 10 (1:1 pointer)
+  saved to `%LOCALAPPDATA%\mactouch\state.txt` and restored on exit / `mactouch.exe stop`.
+
+## Requirements
+
+- Windows 10 x64, a Bluetooth Magic Trackpad 2 paired with Windows (inbox `hidbth` stack —
+  Boot Camp's Apple trackpad driver gets removed by the installer).
+- Legacy BIOS boot / **Secure Boot off** (the filter is self-signed; kernel test signing is
+  used). On this Mac (iMac, Boot Camp) Secure Boot was never enabled.
+- Administrator PowerShell.
+- For building from source (all binaries are git-ignored, so first install builds them):
+  MSVC Build Tools 2022 + Windows SDK 10.0.26100 + WDK 10.0.26100. Installed on this machine with:
+  `winget install Microsoft.VisualStudio.2022.BuildTools --override "--quiet --wait --norestart --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"`
+  and `winget install Microsoft.WindowsWDK.10.0.26100`.
+
+## Installation (one shot)
+
+From an **elevated** PowerShell in the repository folder (the script elevates itself if it
+is not elevated):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File windows\setup.ps1
+```
+
+`windows\setup.ps1` logs to `windows\setup.log` and is idempotent — run it any time to
+repair. It:
+
+1. turns on kernel test signing (`bcdedit /set testsigning on`) if it is off;
+2. creates the self-signed code-signing certificate `CN=mactouch test signing` (10 years) and
+   trusts it in `LocalMachine\Root` and `LocalMachine\TrustedPublisher`;
+3. removes Boot Camp's Apple trackpad driver (`appletpp*.inf`, "Apple Multi-Touch Pro") — it
+   hides the vendor interface and owns the mouse collection;
+4. builds if needed (`driver\build.bat`, `build_mactouch.bat`, `build_recognizer_test.bat`,
+   `build_mactouch_verify.bat`), then signs the filter (`Inf2Cat` + `signtool`);
+5. installs the filter INF (`pnputil /add-driver driver\mactouchpump.inf /install`) and makes
+   sure the trackpad's HID mouse-collection devnode (`HID\...&0265&Col01`) is bound to it
+   (`pnputil /restart-device` / disable-enable if needed);
+6. registers the logon task **`mactouch`**: at every logon it starts `mactouch.exe run`
+   hidden for the current user (log: `windows\mactouch.log`);
+
+If test signing had to be switched on (or a reboot is needed to finish the binding), the
+script tells you to reboot and registers a one-shot SYSTEM task `mactouch-setup-once` that
+reruns `setup.ps1 -Auto` after the next boot to finish steps 5-6, then removes itself. On a
+fresh Boot Camp machine that means: run setup → reboot → after boot/logon the layer is active
+(no second manual run needed). Then verify:
+
+```powershell
+Get-ScheduledTask mactouch | Format-List TaskName,State      # logon task registered
+Get-PnpDevice -Class Mouse | Where-Object InstanceId -match '0265'   # "Magic Trackpad 2 touch collector (mactouch pump)"  Status OK
+windows\mactouch_verify.exe                                   # fullscreen dot-vs-cursor test, esc quits
+```
+
+Manual equivalent of the script (for reference / debugging), all elevated:
+
+```powershell
+bcdedit /set testsigning on                                     ;# then reboot (Secure Boot off)
+# certificate + trust: see step 2 of setup.ps1 (New-SelfSignedCertificate -Type CodeSigningCert -Subject "CN=mactouch test signing")
+pnputil /enum-drivers                                           ;# find Apple Multi-Touch Pro appletpp*.inf …
+pnputil /delete-driver oemNN.inf /uninstall /force              ;# … and remove it
+cd windows\driver; build.bat; inf2cat /driver:. /os:10_X64; signtool sign /sm /s My /sha1 <thumbprint> /fd sha256 mactouchpump2.sys; signtool sign … mactouchpump2.cat
+pnputil /add-driver mactouchpump.inf /install
+pnputil /restart-device "HID\{00001124-0000-1000-8000-00805f9b34fb}_VID&0001004c_PID&0265&Col01\8&30c4fcab&0&0000"
+```
+
+## Using the translation layer
+
+At logon the engine starts by itself (task `mactouch`, hidden, log `windows\mactouch.log`).
+From a terminal in `windows\`:
+
+```
+mactouch.exe run [--no-epp] [--gain <x>] [--log <file>]   # run in the foreground (Esc / Ctrl-C stops; restores mouse settings)
+mactouch.exe stop                                         # stop a running engine (also works when started from the logon task) and restore mouse settings
+mactouch.exe replay <frames.tsv> [--speed x] [--dry] [--log f]   # drive the emitter from a recording, no device needed
+mactouch.exe selftest <frames.tsv> <expected.csv>         # run mactouch_recognizer_test.exe (port check)
+mactouch_recognizer_test.exe selftest replay\synth-vectors.frames.tsv replay\synth-vectors.expected.csv   # etc. (4 replay pairs)
+```
+
+Gestures: one finger moves the cursor; two fingers move = scroll (pointer freezes), flick =
+momentum; physical click with one finger = left (click-drag works); physical click with two
+fingers (fingers may land up to 0.2 s apart) = right click / right drag; three fingers =
+ignored; taps do nothing (tap-to-click is off).
+
+## Verify tool (dot vs real cursor)
+
+`windows\mactouch_verify.exe` (build: `build_mactouch_verify.bat`) is the Windows counterpart
+of the macOS `verify/mactouch-verify`: fullscreen black canvas drawing the recognizer's
+predicted dot (white = released, yellow = left held, red = right held) from the touch frames,
+next to the real OS cursor (move it with a mouse to compare). HUD: err now, last resync error
++ resync count, gain scale + resolution factors, buttons, target / hits / misses, device
+status, frame count and dt. Keys: `space` resync dot to the cursor, `c` hide/show cursor,
+`q` spawn a random target (click with the dot inside = hit), `[`/`]` gain scale ×0.9/×1.1,
+`esc` quit.
+
+## Capturing and replaying (offline tooling)
+
+```
+python windows\pump_reader.py --seconds 60 --out windows\captureN.jsonl      # raw frames: t, t_ns, wall_ns, raw hex, decoded touches
+python windows\pump_reader.py --diag                                         # filter counters (MACTOUCH_DIAG)
+python windows\capture_to_session.py windows\captureN.jsonl -o windows\sessionN.jsonl --id winA   # -> macOS session jsonl shape
+python analysis\export_replay.py windows\sessionN.jsonl --out-dir windows\replay                  # -> frames.tsv + expected.csv
+python analysis\test_recognizer.py                                            # Python reference unit tests (14 vectors + 33 extra cases)
+```
+
+`windows\replay\` holds four replay pairs used by `mactouch_recognizer_test.exe selftest`:
+`synth-vectors` (2009 frames / 14 scenarios), `guided-20261217-164451` (5886 / 14),
+`guided-ambiguous-20261218-150756` (7660 / 15) and `windows-20261219` (665 / 1, first real
+Windows capture). All four must report `mismatches: 0, missing: 0 -> OK`.
+
+## Uninstall / rollback
+
+```powershell
+# elevated:
+windows\mactouch.exe stop
+Unregister-ScheduledTask -TaskName mactouch -Confirm:$false
+Get-ChildItem C:\Windows\System32\DriverStore\FileRepository -Directory | Where-Object Name -like 'mactouchpump.inf*' | ForEach-Object { pnputil /delete-driver (Get-ChildItem $_.FullName -Filter *.inf).Name /uninstall /force }
+#   (or: pnputil /enum-drivers → delete the oemNN.inf whose Original Name is mactouchpump.inf)
+bcdedit /set testsigning off          ;# reboot
+# remove the cert (optional): Get-ChildItem Cert:\LocalMachine\My,Cert:\LocalMachine\Root,Cert:\LocalMachine\TrustedPublisher | Where-Object Subject -eq 'CN=mactouch test signing' | Remove-Item
+# reinstall Apple's trackpad driver by rerunning the Boot Camp driver installer if wanted
+```
+
+## Troubleshooting
+
+- **Trackpad shows a driver error / nothing works after install**: the filter devnode is
+  `HID\...&0265&Col01`. Check `Get-PnpDevice -Class Mouse | ? InstanceId -match '0265'` →
+  should be "Magic Trackpad 2 touch collector (mactouch pump)" `Status OK`; if not, rerun
+  `windows\setup.ps1` (it restarts/disables-enables the devnode, bumps nothing else) and if
+  PnP says "pending reboot", reboot. Diag: `python windows\pump_reader.py --diag` (needs the
+  filter loaded) or `HKLM\SYSTEM\CurrentControlSet\Services\mactouchpump2\D..`.
+- **Test signing is off**: watermark missing / `bcdedit /enum {current}` shows
+  `testsigning No` → `setup.ps1` step 1 + reboot. Secure Boot must be off.
+- **`mactouch.exe run` says it cannot open `\\.\mactouchpump2`**: the filter isn't loaded (see
+  above) or the trackpad isn't connected. The engine waits 60 s at startup for the device.
+- **Cursor moves but feels too fast/slow**: gain is scaled by resolution
+  (2048x1152 reference) — use `--gain 0.95` etc.; for live experiments use
+  `mactouch_verify.exe` (`[` `]`).
+- **Clicks feel delayed / right-click misfires**: `right_click_delay_ms` (200 ms) in
+  `windows\mactouch_config.h` and `analysis/recognizer.py` DEFAULTS — rebuild + redeploy the
+  engine after changing (and keep the Python reference + replay CSVs consistent).
+- **Mouse feels different while the engine runs**: intentional — Windows pointer acceleration
+  is disabled (thresholds 0/0, speed 10) while `mactouch.exe run` is active and restored when
+  it stops (`mactouch.exe stop` restores even after a crash via the saved state file).
+- **Two cursors / pad moves the real cursor by itself**: the pad is not in multitouch mode
+  (mode-switch feature report F1 02 01 not accepted yet — the filter retries every 2 s; check
+  `--diag` ModeSwitched). 
+
+## Layout (Windows side)
+
+```
+windows/
+  setup.ps1                 one-shot installer (test signing, cert, bootcamp driver removal, build, sign, install, logon task)
+  mactouch.cpp              live engine (mactouch.exe): reader -> recognizer -> SendInput; run / replay / selftest / stop
+  mactouch_verify.cpp       verify canvas (mactouch_verify.exe)
+  mactouch_config.h         recognizer constants (DEFAULTS of analysis/recognizer.py)
+  mactouch_recognizer.h/.cpp  C++17 port of the recognizer (platform-free)
+  mactouch_recognizer_test.cpp  replay selftest harness
+  build_mactouch.bat, build_mactouch_verify.bat, build_recognizer_test.bat
+  pump_reader.py            user-mode frame reader / diag / capture (writes raw jsonl)
+  capture_to_session.py     capture jsonl -> macOS session jsonl shape
+  replay/                   replay frames.tsv + expected.csv (4 pairs)
+  mactouch_probe.cpp        HID probe / descriptor dump / decoder conformance (step-2 starter kit)
+  vectors.txt               2009 decoder conformance vectors
+  findings.md, README.md    measured findings and notes from the Windows work
+  driver/                   kernel filter: mactouchpump.c/.inf, build.bat, README.md
+data/, analysis/, capture/, verify/   step-1 macOS capture tooling and the reference model (below)
+TODO.md, RESEARCH.md, MAPPING.md      the Windows playbook, the architecture research, the protocol/model spec
+```
+
+---
+
+# Step 1 — macOS capture tooling, analysis and model spec (reference)
 
 A translation layer for Windows (Boot Camp, Tiny10) that recreates the macOS trackpad *feel*
 on a Magic Trackpad 2, including two-finger right-click-and-drag. This repository is **step 1**:

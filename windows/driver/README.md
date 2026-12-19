@@ -1,76 +1,86 @@
-# windows/driver/ — mactouchpump.sys
+# windows/driver/ — the kernel filter `mactouchpump2`
 
-A small KMDF lower filter for the Magic Trackpad 2 over Bluetooth (`VID_004C / PID_0265`) that
-makes the raw `0x31` touch frames reachable from user mode. It is the missing piece found by
-the E1/E2 survey (see `../findings.md`): inbox `hidbth`/`hidclass` enumerate the pad in its
-default mouse mode, whose report descriptor declares only report `0x02` (mouse) and `0x90`
-(vendor status FF00/0014) and no `0x31` / feature `0xF1`.
+A minimal KMDF 1.15 lower filter driver for the Magic Trackpad 2 (Bluetooth, VID_004C /
+PID_0265) on Windows 10 x64. It is what makes the raw multitouch stream reach user mode on
+Windows with the inbox Bluetooth HID stack (see `../findings.md` §7 for the full story).
 
-## Where it sits and what it does
+## Where it sits
 
-Installed as a `LowerFilters` entry on the trackpad's Bluetooth HID devnode
-(`BTHENUM\{00001124-...}_VID&0001004c_PID&0265`), i.e. **below** `hidclass` and above the
-`hidbth` minidriver, the same place Boot Camp's `appletpp.sys` lived. In that position all of
-`hidclass`'s HID internal ioctls to the minidriver pass through the filter.
+A **lower filter on the trackpad's HID mouse-collection devnode** (class Mouse):
 
-1. At device start (`EvtDeviceSelfManagedIoInit`, again on restart) it sends the feature report
-   `F1 02 01` to the minidriver as an `IOCTL_HID_SET_FEATURE` with a `HID_XFER_PACKET` in
-   `Irp->UserBuffer` (the hidclass→minidriver protocol). The pad acknowledges it and switches
-   from mouse mode to multitouch mode, after which it streams `0x31` reports. If the send fails
-   it is retried every 2 s (`EvtDeviceD0Exit` stops the timer).
-2. Every `IOCTL_HID_READ_REPORT` hidclass issues is forwarded unchanged with a completion
-   routine. On completion, if the report starts with `0x31` and has the 4-byte header plus a
-   whole number of 9-byte touch records, the raw report — **as delivered, with its actual
-   length** — is copied to the oldest pending user-mode `ReadFile` on the filter's own device
-   interface and the memset/user read is completed. No reader waiting → the frame is dropped.
-   The request is then completed upward untouched, so hidclass behaves exactly as without the
-   filter (it ignores undeclared report ids).
-3. Everything else (`IOCTL_HID_GET_REPORT_DESCRIPTOR`, `GET/SET_FEATURE`, strings, attributes,
-   ...) is passed through unmodified by `EvtIoInternalDeviceControl` / `EvtIoDeviceControl`
-   with `WdfRequestFormatRequestUsingCurrentType`.
+    HID\{00001124-0000-1000-8000-00805f9b34fb}_VID&0001004c_PID&0265&Col01\8&30c4fcab&0&0000
 
-No report-descriptor rewriting, no PTP emulation, no hidclass patching: hidclass still owns the
-collections (COL01 mouse, COL02 vendor). Suppression falls out of the mode switch: once the pad
-is in multitouch mode it stops sending mouse reports, so the cursor no longer moves from the
-pad (if mouse reports do continue in multitouch mode the fallback is the already-verified
-`Disable-PnpDevice` on the COL01 devnode, see `../findings.md` §4).
+stack: hidclass collection PDO → [ our filter ] → mouhid (FDO) → mouclass. The INF
+(`mactouchpump.inf`) installs it with `Include=msmouse.inf / Needs=HID_Mouse_Inst.NT*` and
+adds `LowerFilters = mactouchpump2`; service + binary are named **mactouchpump2**
+(`ServiceBinary = %12%\mactouchpump2.sys`).
 
-Device interface for user mode (the only new interface):
+(The earlier idea — a lower filter on the BTHENUM devnode — was abandoned: there the driver
+only ever sees Bluetooth-side ioctls, never HID ones.)
 
-    GUID {e4c1b6a2-7d0e-4f3b-9a51-2c8e6f0d7b11}
+## What it does
 
-Open the interface with `CreateFile`, then blocking `ReadFile` returns one raw report per call.
-Frame layout is the same as on the wire and in `MAPPING.md` §1:
-`[0x31][b1][b2][b3]` + N × 9-byte touch records; the number of touches is `(length - 4) / 9`.
+* **Detour** (after imbushuo/vitoplantamura `Detour.c`, run from `SelfManagedIoInit`):
+  `IoGetLowerDeviceObject` → transport driver object → `DriverExtension->IoClientExtension`
+  (must start with "HIDC") → replaces the transport driver object's
+  `IRP_MJ_INTERNAL_DEVICE_CONTROL` handler with the one saved in the HID class extension
+  (`(PHIDCLASS_DRIVER_EXTENSION)(IoClientExtension + 1)`). This lets the filter send its own
+  `IOCTL_HID_READ_REPORT` / `IOCTL_HID_SET_FEATURE` requests down to hidbth's minidriver
+  instead of having hidclass swallow them.
+* **Mode switch**: sends feature report `F1 02 01` (`IOCTL_HID_SET_FEATURE`, HID_XFER_PACKET in
+  the IRP's UserBuffer), retried every 2 s until acknowledged. In multitouch mode the pad
+  sends `0x31` frames only, so the inbox mouse collection gets nothing — the cursor no longer
+  moves by itself (suppression is inherent, no PnP disable needed).
+* **Read pump**: one outstanding `IOCTL_HID_READ_REPORT` on the default target, re-issued from
+  the completion routine via a work item; reports with `reportId == 0x31` and
+  `(len - 4) % 9 == 0` are copied with their true length into a manual queue.
+* **Pass-through**: requests arriving on the filter's default queue are forwarded to the
+  default target with `WdfRequestFormatRequestUsingCurrentType` +
+  `WdfRequestSend(..., WDF_REQUEST_SEND_OPTION_SEND_AND_FORGET)`. (A plain send without a
+  completion routine is refused by WDF itself — `WdfRequestSend` returned FALSE,
+  `STATUS_INVALID_DEVICE_REQUEST`.)
 
-## Files
+## Control device (user-mode side)
 
-- `mactouchpump.c` — the driver (single file, KMDF 1.15).
-- `mactouchpump.inf` — installs the filter on the BT HID devnode (`Include=hidbth.inf`,
-  `Needs=HIDBTH_Inst.NT*`, `LowerFilters=mactouchpump`, `KmdfLibraryVersion=1.15`).
-- `build.bat` — compiles and links with MSVC Build Tools + WDK 10.0.26100 (cl + link, no VS IDE /
-  platform toolset needed; KMDF 1.15 headers/libs so it loads on Windows 10 19041+).
-- `sign.ps1` (elevated) — creates the self-signed code-signing cert `CN=mactouch test signing`
-  if absent (LocalMachine\My, trust added to LocalMachine\Root + TrustedPublisher), runs
-  `inf2cat /os:10_X64`, signs `mactouchpump.sys` and `mactouchpump.cat` with SHA-256, then
-  `bcdedit /set testsigning on`. Requires a reboot for test-signing to take effect.
-- `install.ps1` (elevated) — `pnputil /add-driver mactouchpump.inf /install`, then disables and
-  re-enables the BT HID devnode so the filter binds; logs to `install.log`.
-- `schedule_install.ps1` (elevated) — registers a one-shot SYSTEM scheduled task
-  `mactouch-install-once` that runs `install.ps1` 25 s after the next boot (so the install does
-  not need a UAC prompt after the test-signing reboot). Delete it afterwards with
-  `Unregister-ScheduledTask -TaskName mactouch-install-once`.
-- `../pump_reader.py` — user-mode reader/decoder used to verify the pipeline.
+`\Device\mactouchpump2`, symlink `\DosDevices\mactouchpump2` (NT path `\??\mactouchpump2`;
+the Win32 `\\.\` name does not resolve for an unelevated client — open with `NtCreateFile`, as
+`../mactouch.cpp` and `../pump_reader.py` do).
 
-## Build / sign / install / verify
+| IOCTL | code | meaning |
+|---|---|---|
+| `IOCTL_MACTOUCH_GET_STATE` | `0x222000` | fills a `LONG[37]` diag struct (see below) |
+| `IOCTL_MACTOUCH_READ_FRAME` | `0x222004` | blocks until the next `0x31` frame; output buffer = report bytes (≥ 8 bytes), `Returned = len` |
 
-    build.bat                                  (plain cmd; creates mactouchpump.sys)
-    powershell -File sign.ps1                  (elevated; reboot afterwards)
-    powershell -File install.ps1               (elevated; after the reboot)
-    python ..\pump_reader.py --seconds 20      (touch the pad while it runs)
+Diag struct order (LONGs): ModeSwitched, ConfigureAttempts, LastModeSwitchStatus, CntInternal,
+CntDelivered, CntDropped, CntDefault, CntDeviceControl, IoctlCount, IoctlLog[16],
+DetourResult, FwdCount, FwdFailCount, FwdLastStatus, TransportSent, TransportDone,
+TransportFailed, TransportNonTouch, TransportOutstanding, ClientIdFirst4, OldDispatchLow,
+NewDispatchLow, ForwardSendOk, TransportLastStatus, CntRead, ReadFwdStatus. The same counters
+are mirrored to `HKLM\SYSTEM\CurrentControlSet\Services\mactouchpump2\Dnn` (D09 LowerTarget,
+D10 WdmDeviceObject, D11/D28 DetourResult, D12 client id "HIDC", D13 old / D14 new dispatch,
+D20..D30 queue counters, D31..D46 IoctlLog, D50..D60 forwarding/transport counters).
 
-## Uninstall
+## Build / install
 
-    pnputil /enum-drivers | findstr /i mactouchpump     (find the oemNN.inf)
-    pnputil /delete-driver oemNN.inf /uninstall /force  (elevated)
-    bcdedit /set testsigning off                        (elevated; reboot to clear Test Mode)
+* Build: `build.bat` (needs MSVC Build Tools 2022 + WDK 10.0.26100; compiles with `cl /kernel`,
+  links with `link /DRIVER`, KMDF 1.15 — no VS WDK platform toolset needed).
+* Sign: Inf2Cat (`/os:10_X64`) + signtool with the self-signed cert `CN=mactouch test signing`
+  (test signing must be on: `bcdedit /set testsigning on`, reboot; Secure Boot off).
+* Install: `powershell -ExecutionPolicy Bypass -File ..\setup.ps1` — the one-shot installer
+  (cert, bootcamp-driver removal, build, sign, `pnputil /add-driver mactouchpump.inf /install`,
+  devnode binding, logon task). See the root `README.md` for the full instructions and manual
+  steps.
+
+## Notes / pitfalls learned
+
+* Renaming: an old `mactouchpump` service/package (previous attempt) left "marked for
+  deletion" entries (error 1072 on add-driver / sc create) until a reboot; that is why the
+  final names carry the `2`.
+* PnP only re-reads the LowerFilters list from an INF install (a manual registry value under
+  the devnode's `Device Parameters` showed up as `DEVPKEY_Device_LowerFilters` but was not
+  honoured) and only picks up a changed INF package when `DriverVer` is bumped.
+* Replacing a package that is currently bound to a running devnode: `pnputil /delete-driver
+  /uninstall /force` then `/add-driver /install` — the install may defer to the next boot
+  ("pending system reboot").
+* `IRP_MJ_READ` on the control device never reached the queue handler (WDF answered
+  `STATUS_INVALID_PARAMETER`), hence the blocking `IOCTL_MACTOUCH_READ_FRAME` design.

@@ -52,3 +52,6 @@ windows/driver/*.pdb
 windows/live*.log
 windows/live*.out
 windows/capture*.log
+
+windows/setup.log
+windows/mactouch.log

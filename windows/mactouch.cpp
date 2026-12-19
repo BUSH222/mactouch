@@ -396,7 +396,16 @@ struct RunOptions {
 };
 
 static int cmd_run(const RunOptions& opt) {
+    // At logon the filter/trackpad may need a moment to come up: wait up to 60 s for the
+    // control device before giving up.
     HANDLE dev = open_control_device();
+    for (int i = 0; dev == INVALID_HANDLE_VALUE && i < 120 && !g_stop; i++) {
+        if (i == 0)
+            fprintf(stderr,
+                    "mactouch: waiting for the mactouchpump2 filter (\\\\.\\mactouchpump2)...\n");
+        Sleep(500);
+        dev = open_control_device();
+    }
     if (dev == INVALID_HANDLE_VALUE) {
         fprintf(stderr,
                 "mactouch: cannot open \\\\.\\mactouchpump2 — is the mactouchpump2 filter installed "
