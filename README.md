@@ -118,7 +118,7 @@ At logon the engine starts by itself (task `mactouch`, hidden, log `windows\mact
 From a terminal in `windows\`:
 
 ```
-mactouch.exe run [--no-epp] [--gain <x>] [--log <file>]   # run in the foreground (Esc / Ctrl-C stops; restores mouse settings)
+mactouch.exe run [--no-epp] [--gain <x>] [--log <file>]   # run in the foreground (Ctrl-C or `mactouch.exe stop` stops it; mouse settings restored)
 mactouch.exe stop                                         # stop a running engine (also works when started from the logon task) and restore mouse settings
 mactouch.exe replay <frames.tsv> [--speed x] [--dry] [--log f]   # drive the emitter from a recording, no device needed
 mactouch.exe selftest <frames.tsv> <expected.csv>         # run mactouch_recognizer_test.exe (port check)

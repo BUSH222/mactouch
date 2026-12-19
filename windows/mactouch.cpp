@@ -13,7 +13,8 @@
 //   mactouch selftest <frames.tsv> <expected.csv>     (runs mactouch_recognizer_test.exe)
 //   mactouch stop                                     (restore the saved mouse settings)
 //
-// Key: Esc / Ctrl-C stops a run and restores everything.
+// Stopping: Ctrl-C in the console or `mactouch.exe stop` (signals the running engine); the
+// saved mouse settings are restored. Esc does nothing - the engine runs unattended at logon.
 //
 // Build (x64 Native Tools / MSVC Build Tools):  build_mactouch.bat
 //   cl /nologo /O2 /EHsc /std:c++17 /W3 mactouch.cpp mactouch_recognizer.cpp /Fe:mactouch.exe
@@ -546,9 +547,10 @@ static int cmd_run(const RunOptions& opt) {
     });
 
     HANDLE stop_event = CreateEventW(nullptr, TRUE, FALSE, L"mactouch_stop_event");
-    printf("mactouch: running — touch the pad; Esc, Ctrl-C or `mactouch stop` ends it\n");
+    printf("mactouch: running - touch the pad; Ctrl-C or `mactouch.exe stop` ends it\n");
     while (!g_stop) {
-        if (GetAsyncKeyState(VK_ESCAPE) & 0x8000) g_stop = true;
+        // no keyboard shortcuts here: the engine runs unattended (logon task); stop it with
+        // `mactouch.exe stop` or Ctrl-C in its console.
         if (stop_event && WaitForSingleObject(stop_event, 20) == WAIT_OBJECT_0) g_stop = true;
         if (!stop_event) Sleep(20);
     }
