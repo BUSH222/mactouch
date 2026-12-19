@@ -198,7 +198,7 @@ static Frame raw_to_frame(const RawFrame& rf, uint64_t t_ns) {
 // ───────────────────────────── emitter (SendInput) ─────────────────────────────
 struct Emitter {
     bool dry = false;
-    double gain = 1.0;
+    double gain_x = 1.0, gain_y = 1.0;  // --gain * resolution scale (x, y separately)
     double acc_x = 0.0, acc_y = 0.0;
     long long sent = 0, failed = 0;
 
@@ -218,9 +218,9 @@ struct Emitter {
         switch (o.kind) {
             case Op::Move: {
                 int dx = o.dx, dy = o.dy;
-                if (gain != 1.0) {
-                    acc_x += o.dx * gain;
-                    acc_y += o.dy * gain;
+                if (gain_x != 1.0 || gain_y != 1.0) {
+                    acc_x += o.dx * gain_x;
+                    acc_y += o.dy * gain_y;
                     dx = (int)acc_x;
                     dy = (int)acc_y;
                     acc_x -= dx;
@@ -392,6 +392,7 @@ static BOOL WINAPI ctrl_handler(DWORD type) {
 struct RunOptions {
     bool no_epp = false;
     double gain = 1.0;
+    double gain_x = 1.0, gain_y = 1.0;  // effective per-axis scale = gain * screen/reference
 };
 
 static int cmd_run(const RunOptions& opt) {
@@ -437,7 +438,8 @@ static int cmd_run(const RunOptions& opt) {
 
     Recognizer rec;
     Emitter em;
-    em.gain = opt.gain;
+    em.gain_x = opt.gain_x;
+    em.gain_y = opt.gain_y;
     std::mutex rec_mu;
     std::atomic<long long> frames{0}, non_touch{0}, rx_bytes{0};
     std::atomic<uint64_t> last_frame_t_ns{0};
@@ -647,7 +649,8 @@ static int cmd_replay(const char* frames_path, double speed, bool dry, const Run
     SetConsoleCtrlHandler(ctrl_handler, TRUE);
     Emitter em;
     em.dry = dry;
-    em.gain = opt.gain;
+    em.gain_x = opt.gain_x;
+    em.gain_y = opt.gain_y;
     int64_t t0 = qpc_now();
     int64_t t0_ns = qpc_ns(t0);
     const double tick_ms = Config().momentum_tick_ms;
@@ -797,6 +800,7 @@ static void usage() {
 int main(int argc, char** argv) {
     SetConsoleOutputCP(CP_UTF8);
     setvbuf(stdout, nullptr, _IONBF, 0);
+    SetProcessDPIAware();  // screen metrics below must be physical pixels
     if (argc < 2) {
         usage();
         return 2;
@@ -823,6 +827,15 @@ int main(int argc, char** argv) {
     RunOptions opt;
     opt.no_epp = no_epp;
     opt.gain = gain;
+    // Pointer gain table was fitted on a 2048x1152 display (the Mac reference): the same
+    // physical finger motion should cover the same fraction of the screen, so scale the
+    // emitted pixel deltas by screen / reference, per axis.
+    int sw = GetSystemMetrics(SM_CXSCREEN), sh = GetSystemMetrics(SM_CYSCREEN);
+    double res_x = sw / 2048.0, res_y = sh / 1152.0;
+    opt.gain_x = gain * res_x;
+    opt.gain_y = gain * res_y;
+    printf("screen %dx%d -> gain scale x%.4f y%.4f (reference 2048x1152%s)\n", sw, sh,
+           opt.gain_x, opt.gain_y, gain != 1.0 ? ", times --gain" : "");
     int rc = 0;
     if (cmd == "run") rc = cmd_run(opt);
     else if (cmd == "replay") {
