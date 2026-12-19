@@ -260,3 +260,8 @@ round trip is now exact for every scenario in Python and in the C++ selftest.
   ops on 75% of frames, median inter-op 11.26 ms; the device's 12-bit timestamp shows ~28% of
   reports missed (delta 2, likely the pump re-arm gap). Slow sub-1-px motion quantises to
   1 px steps every ~22 ms median.
+- Freeze when Task Manager is in front: UIPI blocks SendInput from a medium-integrity process
+  while the foreground window is elevated; alt-tab restored it. Fix: the logon task runs the
+  engine with RunLevel Highest (same user/session, elevated token). So `mactouch.exe stop`
+  from a normal shell can still signal an elevated engine, the stop event
+  (`mactouch_stop_event`) is relabelled Medium integrity (SDDL "S:(ML;;NW;;;ME)").

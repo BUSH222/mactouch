@@ -86,7 +86,10 @@ repair. It:
    sure the trackpad's HID mouse-collection devnode (`HID\...&0265&Col01`) is bound to it
    (`pnputil /restart-device` / disable-enable if needed);
 6. registers the logon task **`mactouch`**: at every logon it starts `mactouch.exe run`
-   hidden for the current user (log: `windows\mactouch.log`);
+   hidden for the current user with **highest privileges** (log: `windows\mactouch.log`).
+   Elevation is needed: Windows UIPI blocks `SendInput` from a medium-integrity process
+   while an elevated window is in the foreground (Task Manager, regedit, an admin console) —
+   the cursor would freeze until you alt-tab away;
 
 If test signing had to be switched on (or a reboot is needed to finish the binding), the
 script tells you to reboot and registers a one-shot SYSTEM task `mactouch-setup-once` that
@@ -190,6 +193,10 @@ bcdedit /set testsigning off          ;# reboot
 - **Mouse feels different while the engine runs**: intentional — Windows pointer acceleration
   is disabled (thresholds 0/0, speed 10) while `mactouch.exe run` is active and restored when
   it stops (`mactouch.exe stop` restores even after a crash via the saved state file).
+- **Cursor freezes while Task Manager (or another elevated window) is in front**: the engine
+  was started without elevation — UIPI blocks synthetic input into higher-integrity windows.
+  Rerun `windows\setup.ps1` (the logon task must use `RunLevel Highest`), then restart the
+  engine (`mactouch.exe stop`, start the task or log on again).
 - **Two cursors / pad moves the real cursor by itself**: the pad is not in multitouch mode
   (mode-switch feature report F1 02 01 not accepted yet — the filter retries every 2 s; check
   `--diag` ModeSwitched). 

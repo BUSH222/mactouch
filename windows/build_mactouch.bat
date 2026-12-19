@@ -2,6 +2,6 @@
 rem Build the live engine mactouch.exe (x64, MSVC Build Tools 2022).
 call "C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Auxiliary\Build\vcvars64.bat" >nul 2>&1
 cd /d "%~dp0"
-cl /nologo /O2 /EHsc /std:c++17 /W3 /D_CRT_SECURE_NO_WARNINGS mactouch.cpp mactouch_recognizer.cpp /Fe:mactouch.exe /link user32.lib
+cl /nologo /O2 /EHsc /std:c++17 /W3 /D_CRT_SECURE_NO_WARNINGS mactouch.cpp mactouch_recognizer.cpp /Fe:mactouch.exe /link user32.lib advapi32.lib
 if errorlevel 1 (echo BUILD_FAILED & exit /b 1)
 echo BUILD_OK

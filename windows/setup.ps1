@@ -184,7 +184,11 @@ if (-not $Auto -and -not $NoTask) {
         $arg = '-NoProfile -WindowStyle Hidden -Command "& ''{0}'' run --log ''{1}''"' -f $exe, $runLog
         $a = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument $arg -WorkingDirectory $here
         $t = New-ScheduledTaskTrigger -AtLogOn -User $who
-        $p = New-ScheduledTaskPrincipal -UserId $who -LogonType Interactive -RunLevel Limited
+        # Highest (elevated) on purpose: Windows UIPI blocks SendInput from a medium-integrity
+        # process while the foreground window is elevated (Task Manager, regedit, an admin
+        # console, ...) - the cursor would freeze until you alt-tab away. Elevated, the
+        # engine (same user, same session) may inject input everywhere.
+        $p = New-ScheduledTaskPrincipal -UserId $who -LogonType Interactive -RunLevel Highest
         $s = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
             -ExecutionTimeLimit ([TimeSpan]::Zero) -MultipleInstances IgnoreNew `
             -RestartCount 3 -RestartInterval (New-TimeSpan -Minutes 1)

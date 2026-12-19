@@ -19,6 +19,8 @@
 // Build (x64 Native Tools / MSVC Build Tools):  build_mactouch.bat
 //   cl /nologo /O2 /EHsc /std:c++17 /W3 mactouch.cpp mactouch_recognizer.cpp /Fe:mactouch.exe
 #include <windows.h>
+#include <aclapi.h>
+#include <sddl.h>
 #include <winternl.h>
 
 #include <atomic>
@@ -547,6 +549,18 @@ static int cmd_run(const RunOptions& opt) {
     });
 
     HANDLE stop_event = CreateEventW(nullptr, TRUE, FALSE, L"mactouch_stop_event");
+    if (stop_event) {
+        // The engine may run elevated (logon task, RunLevel Highest): relabel the stop event
+        // Medium integrity so an unelevated `mactouch.exe stop` can still signal it.
+        PSECURITY_DESCRIPTOR sd = nullptr;
+        if (ConvertStringSecurityDescriptorToSecurityDescriptorW(L"S:(ML;;NW;;;ME)", SDDL_REVISION_1, &sd, nullptr)) {
+            BOOL present = FALSE, defaulted = FALSE;
+            PACL sacl = nullptr;
+            if (GetSecurityDescriptorSacl(sd, &present, &sacl, &defaulted) && present)
+                SetSecurityInfo(stop_event, SE_KERNEL_OBJECT, LABEL_SECURITY_INFORMATION, nullptr, nullptr, nullptr, sacl);
+            LocalFree(sd);
+        }
+    }
     printf("mactouch: running - touch the pad; Ctrl-C or `mactouch.exe stop` ends it\n");
     while (!g_stop) {
         // no keyboard shortcuts here: the engine runs unattended (logon task); stop it with
